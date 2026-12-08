@@ -20,3 +20,6 @@ __pycache__/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Speaker notes for the oral: kept local, never pushed
+oral/

@@ -23,10 +23,11 @@ Put the source files in `data/raw/` (not versioned):
 | `notebooks/02_target_split.ipynb` | Module 2 – target and time-based split |
 | `notebooks/03_features_eda.ipynb` | Module 3 – features and EDA |
 | `notebooks/04_baseline.ipynb` | Module 4 – baseline and evaluation |
-| `notebooks/05_models.ipynb` | Week 3 – grid search, decision tree, random forest, gradient boosting, MLP, SVM, bagging / voting / stacking, bootstrap CIs |
+| `notebooks/05_models.ipynb` | Week 3 – grid search, decision tree, random forest, gradient boosting, MLP, SVM, bagging / voting / stacking, bootstrap CIs; week 4 – single final evaluation on the test set (section 9) |
 | `notebooks/06_feature_selection.ipynb` | Week 3 – feature selection (filter, embedded, wrapper) and permutation importance |
 | `notebooks/07_error_analysis.ipynb` | Week 3 – error analysis of the best model |
-| `report/` | Week 2 and week 3 reports (`week3_report.pdf`, built from `week3_report.html`), final report (LaTeX, week 4) |
+| `report/` | Week 2 and week 3 reports (`week3_report.pdf`, built from `week3_report.html`), final report (LaTeX, week 4), result tables (`results_*.csv`) |
+| `presentation/slides.html` | Week 4 – slides of the oral (open in a browser; arrow keys to move, `P` to print to PDF) |
 | `ai_governance/` | CONTRIBUTIONS, PROMPT_LOG, AI_AUDIT |
 | `docs/revision/` | Revision notes: `00_common.md` for everyone, then one file per member |
 

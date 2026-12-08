@@ -148,3 +148,26 @@
 - **How we detected it:** the bagged SVM is the only model below the baseline (0.769 at T = 30, against 0.846 for a single SVM and 0.810 for the baseline). In `val_proba.parquet`, it has 11 distinct probabilities for 1,499 validation games at T = 30 (1,449 for the single SVM, 1,426 for the gradient boosting).
 - **Fix:** not applied before the deadline. The bagged SVM (and the vote that uses it) is reported as a negative result and is not a candidate for the final model. Proposed fix: bag `SVC(probability=True)` (or `CalibratedClassifierCV(SVC(), ensemble=False)`) with the best configuration only, to limit the run time.
 - **Impact:** bagged SVM 0.769 vs single SVM 0.846 at T = 30; the gap shrinks at T = 90 with 25 SVMs (26 possible values): 0.855 vs 0.873. The vote "bagged SVM + bagged tree" (0.904) stays below the bagged tree alone (0.916).
+
+### Flaw 10 – Test cell that chose the final model by itself, at one T, without the baseline (Week 4 – Lucas GREZES, Jason ZOH)
+- **AI output:** the final evaluation prepared in week 3 (section 9 of `05_models.ipynb`):
+  ```python
+  RUN_TEST = False
+  FINAL_MODEL, FINAL_T = best_T30, 30   # to be confirmed with the group
+  # ... refit on train + validation, then one print of the test PR-AUC, ROC-AUC and F1
+  ```
+- **Problem:** three issues, all about using the test set only once.
+  1. `best_T30` is computed by the code (highest validation PR-AUC at T = 30), not written by the group. The five best models are within 0.007 (gradient boosting 0.917, bagged tree 0.916, stacking 0.915): a rerun with another grid could silently switch the final model, and the test would then evaluate a model that the report does not describe.
+  2. Only T = 30 is evaluated, although the research question is *how early* (T = 0, 7, 30, 90). Evaluating the other T afterwards would mean opening the test set a second time.
+  3. The baseline is not evaluated on the test set, so we could not say whether the gain measured on validation still holds (the `MODULES.md` rule for slot 4 is "final evaluation, comparison with the baseline").
+  Root cause: the AI wrote the minimum that "evaluates the best model on the test set", without the protocol of the project.
+- **How we detected it:** reading the cell against the slot-4 rules of `MODULES.md` before switching `RUN_TEST` to `True`.
+- **Fix:** the model is written by hand (`FINAL_MODEL = "Gradient boosting"`, decided on validation); the gradient boosting **and** the baseline are evaluated at the 4 values of T in a single run, with bootstrap CIs, the F1 threshold chosen on validation and a paired bootstrap of the gain:
+  ```python
+  FINAL_MODEL = "Gradient boosting"   # chosen on the validation set (section 7)
+  for T in T_LIST:
+      for name in [BASELINE, FINAL_MODEL]:
+          model = clone(MODELS[(name, T)]).fit(trva[X_cols], trva["success"])
+          ...
+  ```
+- **Impact:** the old cell was never run, so the test set was used once, with choices fixed beforehand: 8 evaluations (2 models × 4 T) instead of 1. The test results are in section 9 of `05_models.ipynb` and in the report.

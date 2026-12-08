@@ -34,11 +34,25 @@
 
 Each owner checks the code of their section and writes its "Reading (…, after the run)" paragraph.
 
+## Week 4 – Final evaluation, report and presentation
+
+| Part | Where | Owner |
+|---|---|---|
+| Final evaluation on the test set (gradient boosting and baseline, T = 0, 7, 30, 90, run once) | `05_models.ipynb`, section 9; report, test subsection | Lucas GREZES |
+| Uncertainty and limitations | report, "Uncertainty and limitations" | Arthur DISERBEAU |
+| Interpretation: what makes a success at T = 0 and T = 30 | report, end of the feature selection subsection | Jason ZOH |
+| Error analysis summary, conclusion | report, error analysis and conclusion | Yohan ALLOUCHE |
+| Report review (numbers checked against the notebooks), slides (`presentation/slides.html`) | report, `presentation/` | Jason ZOH |
+| Presentation (12 min): introduction and data, then error analysis and conclusion | slides 1–3, 11–13 | Yohan ALLOUCHE |
+| Presentation: target, split, uncertainty | slides 4–5 | Arthur DISERBEAU |
+| Presentation: features, leakage, what matters | slides 6–7 | Jason ZOH |
+| Presentation: protocol, models, test results | slides 8–10 | Lucas GREZES |
+
 ## AI governance per member
 
 | Member | PROMPT_LOG | AI_AUDIT |
 |---|---|---|
 | Yohan ALLOUCHE | Entries 1, 2, 9 | Flaws 1, 8 (gradient boosting grid) |
 | Arthur DISERBEAU | Entries 5, 7 (decision tree) | Flaw 6 |
-| Jason ZOH | Entries 3, 8 | Flaws 2, 3, 5, 8 (MLP grid) |
-| Lucas GREZES | Entries 4, 6, 7 (SVM, bagging) | Flaws 4, 7, 9 |
+| Jason ZOH | Entries 3, 8, 11 | Flaws 2, 3, 5, 8 (MLP grid), 10 |
+| Lucas GREZES | Entries 4, 6, 7 (SVM, bagging), 10 | Flaws 4, 7, 9, 10 |

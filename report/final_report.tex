@@ -30,7 +30,7 @@ Code: \url{https://github.com/KZH-etu/SteamGameIA}
 
 \begin{center}
 \footnotesize
-\begin{tabular}{l p{4.4cm} p{5.0cm} p{3.6cm}}
+\begin{tabular}{l p{4.0cm} p{4.6cm} p{3.2cm}}
 \toprule
 Member & Week 2 (data, target, features, baseline) & Week 3 (models and experiments) & Week 4 (final evaluation) \\
 \midrule
@@ -174,25 +174,10 @@ imbalance, gives probabilities and is interpretable (its coefficients revealed t
 
 % =====================================================================
 \section{Results}
+All scores are PR-AUC on the validation set, unless the test set is named. A random model scores 0.157.
 
-\subsection{Baselines (validation)}
-\begin{center}
-\small
-\begin{tabular}{l c c c c c c}
-\toprule
-Model & $T$ & PR-AUC & ROC-AUC & F1 & Precision & Recall \\
-\midrule
-Dummy & all & 0.157 & 0.500 & 0.000 & 0.000 & 0.000 \\
-Logistic regression & 0  & 0.407 & 0.765 & 0.405 & 0.303 & 0.613 \\
-Logistic regression & 7  & 0.743 & 0.919 & 0.621 & 0.505 & 0.804 \\
-Logistic regression & 30 & 0.810 & 0.943 & 0.669 & 0.547 & 0.860 \\
-Logistic regression & 90 & 0.850 & 0.959 & 0.705 & 0.586 & 0.885 \\
-\bottomrule
-\end{tabular}
-\end{center}
-
-\subsection{Advanced models and ensembles}
-Validation PR-AUC with 95\% bootstrap confidence intervals (random level: 0.157), see also Figure~\ref{fig:prauc}:
+\subsection{Model comparison}
+Validation PR-AUC of every model, with the 95\% bootstrap interval of the best one (see also Figure~\ref{fig:prauc}):
 
 \begin{center}
 \small
@@ -219,226 +204,145 @@ Stacking (LR + RF + GB)               & \textbf{0.496} & 0.872 & 0.915 & \textbf
 \end{tabular}
 \end{center}
 
-\textbf{Paired bootstrap against the week 2 baseline.} The random forest, the gradient boosting, the
-logistic regressions (tuned and bagged) and the two ensembles of the best models are significantly better
-than the baseline at every $T$ (the 95\% interval of the gain is above 0). From $T = 7$, the tree-based models
-and the ensembles gain the most: +0.08 to +0.13 PR-AUC (e.g.\ gradient boosting at $T = 30$: +0.107,
-CI [0.076, 0.142]). The tuned logistic regression gains +0.04 to +0.08. At $T = 0$, the gains of the
-decision tree, the bagged tree, the SVM, the MLP and the vote of the bagged SVM and tree are not
-significant (nor the gain of the SVM at $T = 90$). The bagged SVM is significantly
-\emph{worse} than the baseline at $T = 0, 7, 30$: its probability is the vote of 10 to 25 SVMs, so it takes
-only 11 to 26 values and the ranking measured by the PR-AUC is lost. At $T = 30$, the five best models
-(gradient boosting, bagged trees, stacking, voting, random forest) are within 0.007 and their intervals
-overlap widely: \textbf{we cannot rank them}.
+\textbf{What we learn.}
+\begin{itemize}
+  \item \textbf{Tuning helps:} the grid search improves the logistic regression by 0.04 to 0.08.
+  \item \textbf{Tree-based models are the best} from $T = 7$: at $T = 30$, gradient boosting reaches 0.917 against
+        0.810 for the baseline (gain $+0.107$, 95\% CI [0.076, 0.142]).
+  \item \textbf{The best models cannot be ranked:} at $T = 30$, the five best are within 0.007 of each other and
+        their intervals overlap. Voting and stacking do not beat gradient boosting alone.
+  \item \textbf{Bagging helps the tree} (0.901 $\to$ 0.916) but not the logistic regression, which has little
+        variance. The bagged SVM is even worse than the baseline: its score is a vote of a few SVMs, so it
+        takes only a few distinct values and cannot rank the games well.
+  \item \textbf{Bias / variance:} a decision tree with no depth limit learns the train set perfectly but drops
+        on validation (Figure~\ref{fig:tree}); the same trade-off appears with $C$ for the logistic regression
+        (Figure~\ref{fig:C}).
+\end{itemize}
 
-\textbf{Comparison at $T = 30$} (validation; times on a laptop CPU, 7{,}007 training games):
+\textbf{Performance and cost at $T = 30$} (fit time on a laptop CPU):
 
 \begin{center}
 \small
-\begin{tabular}{l c c c c l}
+\begin{tabular}{l c c l}
 \toprule
-Model & PR-AUC & ROC-AUC & F1 & Fit (s) & Interpretability \\
+Model & PR-AUC & Fit time (s) & Interpretability \\
 \midrule
-Gradient boosting & 0.917 & 0.974 & 0.786 & 8.1 & low (feature importances) \\
-Bagging of trees & 0.916 & 0.976 & 0.824 & 1.2 & low (average of trees) \\
-Stacking & 0.915 & 0.974 & 0.833 & 49.3 & low \\
-Soft voting (LR + RF + GB) & 0.914 & 0.973 & 0.833 & 15.0 & low \\
-Random forest & 0.910 & 0.973 & 0.838 & 10.1 & low (feature importances) \\
-Soft voting (bagged SVM + tree) & 0.904 & 0.973 & 0.805 & 6.6 & very low \\
-Decision tree & 0.901 & 0.968 & 0.838 & 0.2 & high (rules) \\
-MLP & 0.895 & 0.968 & 0.794 & 3.9 & very low (black box) \\
-Logistic regression (grid search) & 0.862 & 0.956 & 0.786 & 1.3 & high (coefficients) \\
-Bagging of logistic regressions & 0.862 & 0.957 & 0.780 & 64.4 & medium \\
-SVM (RBF kernel) & 0.846 & 0.960 & 0.748 & 19.0 & very low \\
-Logistic regression (baseline) & 0.810 & 0.943 & 0.669 & 0.3 & high (coefficients) \\
-Bagging of SVMs & 0.769 & 0.936 & 0.762 & 5.1 & very low \\
+Gradient boosting & 0.917 & 8 & low (feature importances) \\
+Stacking & 0.915 & 49 & low \\
+Random forest & 0.910 & 10 & low (feature importances) \\
+Decision tree & 0.901 & 0.2 & high (rules) \\
+Logistic regression (grid search) & 0.862 & 1 & high (coefficients) \\
+Baseline (LR) & 0.810 & 0.3 & high (coefficients) \\
 \bottomrule
 \end{tabular}
 \end{center}
 
-F1 is computed at the default 0.5 threshold. Models trained without class weighting give low
-probabilities at $T = 0$, so their F1 at 0.5 is very low (0.06 for the random forest) although their
-PR-AUC is the best: the threshold must be chosen on the validation set before using F1.
-
-A single decision tree (depth 12, at least 50 games per leaf) reaches 0.901 at $T = 30$ while staying
-readable as rules; bagging it brings it to the level of the best models (0.916). With one game per leaf,
-the tree shows the bias / variance trade-off (Figure~\ref{fig:tree}): the validation PR-AUC peaks at depth 5
-($\approx 0.87$), then falls to $\approx 0.63$ for an unlimited depth while the train PR-AUC reaches 1.
-
-\subsection{Feature selection and feature importance (lab 4 -- Jason ZOH)}
-Three selection families are placed \emph{inside} the pipeline, between the preprocessing and the baseline
-logistic regression, fitted on train and compared on validation (Figure~\ref{fig:fs}): filter
-(\code{SelectKBest} with mutual information), embedded (\code{SelectFromModel} with an L1 logistic
-regression) and wrapper (\code{RFE}). Selecting the features on all the data before the split would let
-the validation games influence the choice.
+\subsection{Which features matter (Jason ZOH)}
+We compared three feature selection methods inside the pipeline (Figure~\ref{fig:fs}) and measured the
+permutation importance of a gradient boosting (Figure~\ref{fig:perm}).
 \begin{itemize}
-  \item At $T = 30$, every family beats the baseline with all 236 features (0.810); about 10 features are
-        enough to reach 0.84, and the L1 selection keeps 33 features for 0.852. The baseline overfits its
-        many 0/1 features, which is also why the grid search chose an L1 penalty.
-  \item At $T = 0$, only the L1 selection (67 features, 0.466) and RFE (50--100 features, 0.43) beat the
-        baseline (0.407); these differences are small compared with the baseline interval [0.34, 0.47].
-  \item \textbf{Permutation importance} of a gradient boosting on the validation set (Figure~\ref{fig:perm}):
-        at $T = 30$, shuffling the number of early reviews lowers the PR-AUC by about 0.71 and the share of
-        positive reviews by about 0.27; every other feature costs less than 0.01. At $T = 0$, the number of
-        languages, Steam Cloud and the price matter most, with drops of 0.03 to 0.06 only.
+  \item At $T = 30$, about 10 features are enough to reach 0.84, better than the baseline with all 236 features
+        (0.810): the baseline had too many 0/1 features.
+  \item At $T = 30$, almost all the signal comes from the first reviews: shuffling their number lowers the PR-AUC by
+        0.71, shuffling their share of positive reviews by 0.27; any other feature by less than 0.01.
+  \item At $T = 0$, the number of languages, Steam Cloud and the price matter most, but each one only by 0.03 to 0.06.
 \end{itemize}
-\textbf{Answer to the research question:} at release, the reach of the game (languages, platforms, Steam
-Cloud and Workshop), its price (free or not) and a few niche tags matter most, but they only give a PR-AUC of
-about 0.4 to 0.5; after one month, the number and the tone of the first reviews carry almost all the signal.
-
-\textbf{Interpretation: what makes a success?} The L1 logistic regression gives the direction of the effects
-(scaled features, so comparable). At $T = 0$, being free is the strongest positive signal (coefficient 1.42),
-followed by \emph{Singleplayer}, Steam Cloud, Steam Workshop and niche tags with an engaged audience
-(\emph{Visual Novel}, \emph{Anime}, \emph{Great Soundtrack}). At $T = 30$, once the number (2.93) and the share of
-positive (2.33) early reviews are known, the store page only corrects them slightly: \emph{Open World} and
-\emph{Massively Multiplayer} become negative ($-0.65$, $-0.25$), i.e.\ for the same start these big games are less
-often successes, probably because players are more demanding with them, while \emph{2D}, \emph{Horror} and
-\emph{Indie} are slightly positive. These are \textbf{associations, not causes}: a free game gets more reviews
-because more people try it, not because the price ``makes'' it good, and a studio with a large budget both
-translates its game into many languages and markets it. Two measures also disagree on correlated features:
-\code{is\_free} has the largest L1 coefficient but almost no permutation importance, because the model can read the
-same information from the price.
+\textbf{What makes a success?} The coefficients of the L1 logistic regression give the direction of the effects.
+At release, being free, \emph{Singleplayer}, Steam Cloud, Steam Workshop and niche tags (\emph{Visual Novel},
+\emph{Anime}) are positive signals. At $T = 30$, for the same start, \emph{Open World} and \emph{Massively
+Multiplayer} games are less often successes, maybe because players expect more from them. These are
+\textbf{associations, not causes}: a free game gets more reviews because more people try it.
 
 \subsection{Error analysis (Yohan ALLOUCHE)}\label{sec:errors}
-Gradient boosting at $T = 30$, validation set, threshold 0.5: 86 false alarms and 27 missed successes out
-of 1{,}499 games.
+Gradient boosting at $T = 30$ on the 1{,}499 validation games (threshold 0.5): 208 successes found,
+27 missed and 86 false alarms.
 \begin{itemize}
-  \item \textbf{Errors close to the threshold:} no error on the 324 games without any review in their first
-        year, but 31.8\% errors between 33 and 65 reviews and 20.4\% between 66 and 131. Part of the error
-        comes from the hard threshold of the target, not from the model.
-  \item \textbf{False alarms:} 57 stay below 66 reviews; 29 have enough reviews but end below 80\% positive.
-        Their share of positive reviews drops on average from 0.895 at $T = 30$ to 0.851 after one year:
-        games criticised later, which cannot be seen at $T = 30$.
-  \item \textbf{Missed successes start slowly:} median of 17 reviews in the first month (115.5 for the true
-        positives) and 77\% positive (93\%).
-  \item \textbf{Free games} have the most errors (10.0\%, against 8.1\% for a price of 10 or more and 6.2\%
-        below 10), although their success rate is close to that of games at 10 or more (21.1\% vs 22.4\%).
+  \item \textbf{Most errors are close to the success threshold:} 31.8\% of errors for games with 33 to 65 reviews,
+        none for games without reviews. Part of the error comes from the hard threshold, not from the model.
+  \item \textbf{False alarms} are often games that start well and are criticised later (positive share
+        0.895 at $T = 30$, 0.851 after one year): this cannot be seen at $T = 30$.
+  \item \textbf{Missed successes start slowly:} 17 reviews in the first month, against 115.5 for the successes found.
+  \item \textbf{Free games are the hardest:} 10.0\% of errors, against 6 to 8\% for paid games.
 \end{itemize}
 
 \subsection{Final evaluation on the test set (Lucas GREZES)}
-\textbf{Choices made on validation only.} Final model: \textbf{gradient boosting}, the best model at $T = 7$ and
-$30$, tied with stacking at $T = 90$, about 6 times faster than stacking and simpler; at $T = 0$ it is 0.013 below
-stacking, far inside the intervals, so the same model is kept for every $T$. For each $T$, the gradient boosting
-and the week 2 baseline are refit with the same hyperparameters on train + validation (8{,}506 games) and
-evaluated \textbf{once} on the 1{,}494 test games (released from 2021-03-30 to 2021-12-31, 14.9\% of successes:
-a random model scores 0.149). F1, precision and recall use the threshold that maximises the F1 on the validation
-set. Nothing was changed after seeing these numbers.
+Gradient boosting (GB) was chosen on the validation set: best or tied with stacking, and 6 times faster. For each
+$T$, it is retrained on train + validation with the same hyperparameters, together with the baseline, and
+evaluated \textbf{once} on the 1{,}494 test games of 2021 (random model: 0.149). Nothing was changed afterwards.
 
 \begin{center}
 \small
-\begin{tabular}{l c c c c c c c}
+\begin{tabular}{c c c c c}
 \toprule
-Model & $T$ & PR-AUC test [95\% CI] & PR-AUC val & ROC-AUC & F1 & Precision & Recall \\
+$T$ & GB, test [95\% CI] & GB, val & Baseline, test & Gain of GB [95\% CI] \\
 \midrule
-Gradient boosting & 0  & 0.448 [0.381, 0.515] & 0.483 & 0.816 & 0.470 & 0.450 & 0.491 \\
-Gradient boosting & 7  & 0.865 [0.826, 0.899] & 0.875 & 0.953 & 0.773 & 0.724 & 0.829 \\
-Gradient boosting & 30 & 0.917 [0.889, 0.940] & 0.917 & 0.977 & 0.821 & 0.836 & 0.806 \\
-Gradient boosting & 90 & 0.942 [0.921, 0.961] & 0.946 & 0.984 & 0.863 & 0.923 & 0.811 \\
-\midrule
-Logistic regression (baseline) & 0  & 0.401 [0.333, 0.466] & 0.407 & 0.788 & 0.435 & 0.364 & 0.541 \\
-Logistic regression (baseline) & 7  & 0.708 [0.639, 0.774] & 0.743 & 0.921 & 0.670 & 0.668 & 0.671 \\
-Logistic regression (baseline) & 30 & 0.781 [0.722, 0.842] & 0.810 & 0.955 & 0.730 & 0.687 & 0.779 \\
-Logistic regression (baseline) & 90 & 0.825 [0.769, 0.880] & 0.850 & 0.967 & 0.764 & 0.754 & 0.775 \\
+0  & 0.448 [0.381, 0.515] & 0.483 & 0.401 & $+0.047$ [0.002, 0.091] \\
+7  & 0.865 [0.826, 0.899] & 0.875 & 0.708 & $+0.154$ [0.103, 0.210] \\
+30 & 0.917 [0.889, 0.940] & 0.917 & 0.781 & $+0.132$ [0.083, 0.189] \\
+90 & 0.942 [0.921, 0.961] & 0.946 & 0.825 & $+0.114$ [0.068, 0.169] \\
 \bottomrule
 \end{tabular}
 \end{center}
 
-\textbf{Reading.} The gradient boosting keeps its level on the unseen 2021 games: from $T = 7$ on, the test
-PR-AUC is within 0.01 of the validation one (0.865 against 0.875 at $T = 7$, 0.917 for both at $T = 30$). The
-largest drop is at $T = 0$ (0.448 against 0.483), still inside the validation interval: the small optimism
-expected from choosing among 13 models is visible only where the signal is weakest. On the same resampled test
-games (paired bootstrap), the gain over the baseline is $+0.047$ [0.002, 0.091] at $T = 0$, $+0.154$
-[0.103, 0.210] at $T = 7$, $+0.132$ [0.083, 0.189] at $T = 30$ and $+0.114$ [0.068, 0.169] at $T = 90$: it is
-significant at every $T$, but only just at release. For a studio, at $T = 7$ and with the threshold chosen on
-validation, 72\% of the games flagged are real successes and 83\% of the successes are found; at release, 45\%
-of the flagged games succeed (three times the 14.9\% base rate) but half of the successes are missed
-(Figure~\ref{fig:test}).
+\begin{itemize}
+  \item \textbf{The model holds on new games:} from $T = 7$, the test score is within 0.01 of the validation score
+        (Figure~\ref{fig:test}). It drops a little at $T = 0$, where the signal is weakest.
+  \item \textbf{The gain over the baseline is significant at every $T$}, but only just at release.
+  \item \textbf{For a studio}, at $T = 7$ (threshold chosen on validation): 72\% of the games flagged are real
+        successes and 83\% of the successes are found. At release, 45\% of the flagged games succeed, three
+        times the base rate, but half of the successes are missed.
+\end{itemize}
 
 \subsection{Uncertainty and limitations (Arthur DISERBEAU)}
-\textbf{Confidence intervals.} The validation set contains 1{,}499 games and about 235 successes, so a difference
-of 0.01 in PR-AUC can be noise. We resample the validation games 1{,}000 times (bootstrap) to get 95\% confidence
-intervals, and compare each model with the baseline \emph{on the same resampled games} (paired bootstrap). The
-same is done on the test set (1{,}494 games, about 223 successes). This assumes independent games, which is only
-approximate (same publisher, same month), so the intervals are rather optimistic.
-
-\textbf{Multiple comparisons.} 13 models were compared at 4 values of $T$ on the same validation set: the best
-validation score is slightly optimistic (the model that ``won'' was also a bit lucky). This is why the test set
-is used once, after the choice, and why a test score below the validation score is expected.
+\textbf{Confidence intervals.} The validation set has only about 235 successes, so a difference of 0.01 in PR-AUC
+can be noise. We resampled the games 1{,}000 times (bootstrap) to get 95\% intervals, and compared each model with
+the baseline on the same resampled games. Since 13 models were compared, the best validation score is slightly
+optimistic: this is why the test set is used only once, at the end.
 
 \textbf{Limitations.}
 \begin{itemize}
-  \item \emph{Target.} Reviews are a proxy of sales and players, and the Kozyriev data set is a sample of Steam
-        reviews. The hard thresholds (66 reviews, 80\% positive) put games with 60 and 70 reviews in different
-        classes: a large part of the errors is at this boundary (Section~\ref{sec:errors}).
-  \item \emph{Mechanical link.} The reviews of the first $T$ days are also counted in the one-year target. It is
-        not leakage (they are known at $T$), but part of the gain from $T = 0$ to $T = 7$ comes from this overlap.
-  \item \emph{Time.} The success rate moves over time (13.2\% train, 15.7\% validation, 14.9\% test) and the
-        66-review threshold comes from 2015--2020 games. The test covers only 9 months of 2021; the model would
-        have to be re-checked on later years.
-  \item \emph{Features.} 22\% of the games are missing from FronkonGames; tags and categories come from today's
-        store pages, not from release day (the clearly late categories were removed, others may remain).
-  \item \emph{Budget.} 10{,}000 games out of 35{,}588 released in 2015--2021; 8 random configurations per model
-        and per $T$; the best \code{l2\_regularization} of the gradient boosting is still the edge of its grid.
+  \item \emph{Target:} reviews are only a proxy of sales, and the hard thresholds (66 reviews, 80\% positive) put
+        very similar games in different classes (Section~\ref{sec:errors}).
+  \item \emph{Overlap:} the first $T$ days of reviews also count in the one-year target. This is not leakage (they
+        are known at $T$), but it explains part of the jump between $T = 0$ and $T = 7$.
+  \item \emph{Time:} the test covers only 9 months of 2021; the model should be checked on later years.
+  \item \emph{Features:} tags and categories come from today's store pages, not from release day.
+  \item \emph{Sample:} 10{,}000 games out of 35{,}588 released in 2015--2021.
 \end{itemize}
 
 % =====================================================================
 \section{Obstacles and how we handled them}
 \begin{itemize}
-  \item \textbf{Memory:} the 2\,GB review file crashed the kernel; each chunk is now filtered before
-        being kept (Module 1).
-  \item \textbf{Leakage:} hours played, helpful votes and late Steam categories removed (Module 3);
-        imputation and scaling inside the pipeline (Module 4); threshold on train only (Module 2).
-  \item \textbf{Imbalance:} PR-AUC as main metric, \code{class\_weight}, comparison with the random level.
-  \item \textbf{Same-day games split between train and validation:} cut on dates (Module 2).
-  \item \textbf{Bagging and column names:} \code{BaggingClassifier} converts the data to arrays and breaks the
-        column-based preprocessing; the preprocessing is placed before the bagging step (Module 4).
-  \item \textbf{Hours played leak, measured:} adding back the mean and median hours at $T = 30$ changes the
-        baseline PR-AUC by $-0.001$ (CI [$-0.005$, $+0.003$]): the leak was real but carried no signal here.
-  \item \textbf{Nested parallelism:} a random forest using all cores inside a parallel random search
-        saturated the CPU; the forest now uses one core per search job.
-  \item \textbf{Over/underfitting:} regularisation of the logistic regression chosen on validation
-        (Figure~\ref{fig:C}), early stopping for the MLP, \code{min\_samples\_leaf} and depth for the trees
-        (Figure~\ref{fig:tree}).
-  \item \textbf{Best value on the edge of the grid:} the regularisation of the gradient boosting and of the
-        MLP was the largest value tested; the grids were widened (changes of $-0.003$ to $+0.008$, within noise).
-  \item \textbf{Bagged SVM scored with votes:} SVMs without probabilities give a bagged probability with
-        only 11 values for 1{,}499 games; reported as a negative result, not a candidate final model.
+  \item \textbf{Memory:} the 2\,GB review file crashed the kernel; it is now read in chunks (Module 1).
+  \item \textbf{Leakage:} hours played, helpful votes and late Steam categories removed (Module 3); imputation and
+        scaling fitted on train only, inside the pipeline (Module 4); success threshold computed on train only
+        (Module 2).
+  \item \textbf{Imbalance:} only 15\% of successes, so PR-AUC instead of accuracy, and class weights.
+  \item \textbf{Time split:} games released the same day were split between train and validation; the cut is now
+        made on dates (Module 2).
+  \item \textbf{Bagging and the pipeline:} \code{BaggingClassifier} breaks the column-based preprocessing; the
+        preprocessing is now applied before the bagging.
+  \item \textbf{Grid edges:} when the best value was the largest one tested, the grid was widened.
 \end{itemize}
 
 % =====================================================================
-\section{Discussion and conclusion}
-\begin{itemize}
-  \item At release ($T = 0$), store information alone is 2.6 times better than random (validation), but with
-        many false alarms: it can rank games, not decide alone.
-  \item One week of reviews makes the PR-AUC jump from 0.41 to 0.74 for the baseline and from 0.48 to 0.88 for
-        gradient boosting; the gain is much smaller afterwards (0.92 at $T = 30$, 0.95 at $T = 90$). Part of it
-        is mechanical (the first reviews also count in the target): not leakage, but the question ``how early''
-        must be read with this in mind.
-  \item Non-linear models clearly help: at $T = 30$, gradient boosting reaches a PR-AUC of 0.917 against
-        0.862 for the tuned logistic regression. A likely reason is that the target is itself a threshold
-        on the number of reviews, which trees model directly.
-  \item Ensembles (voting, stacking) do not significantly beat the best single model: gradient boosting
-        is the best trade-off between performance, training time and simplicity. The logistic regression
-        remains the model to explain \emph{why} a game succeeds.
-  \item On the test set, used once, the gradient boosting keeps its level on unseen 2021 games (0.917 at
-        $T = 30$, as on validation) and its gain over the baseline stays significant at every $T$
-        ($+0.132$ [0.083, 0.189] at $T = 30$).
-\end{itemize}
+\section{Conclusion}
+\textbf{How early can we predict success?} One week after release is enough for a reliable prediction: gradient
+boosting reaches 0.875 on validation and 0.865 on the test set. Waiting one or three months adds only a little.
+At release, the store page alone is about three times better than random, but it can only rank games, not decide.
 
-\textbf{Answer to the research question.} \emph{How early?} One week after release is enough for a reliable
-prediction (validation PR-AUC 0.875, 0.865 on the test set); waiting one or three months adds a little.
-At release, the prediction is only a ranking tool. \emph{Which features?} At release, the reach of the game
-(languages, Steam Cloud and Workshop), its price and a few niche tags; from one week on, the number and the share
-of positive early reviews.
+\textbf{Which features matter?} At release: the reach of the game (languages, Steam Cloud, Workshop), its price and
+a few niche tags. From one week on: the number and the share of positive early reviews.
 
-\textbf{What a studio could do with it.} At release, use the score to choose which games to watch closely. After
-one week, use it to decide where to invest (updates, marketing, DLC), with a threshold set according to the cost
-of a false alarm (money spent on a game that will not succeed) and of a missed success. Games just below the
-popularity threshold and free games are the least reliable predictions.
+\textbf{Which model?} Gradient boosting: as good as the ensembles, faster and simpler. The logistic regression
+remains useful to explain \emph{why} a game succeeds.
 
-\textbf{Future work.} A softer target (regression on the number of reviews, or a margin around the threshold),
-the trend of the reviews (first week vs following weeks), all 35{,}588 games, and a test on games released after
-2021.
+\textbf{What a studio could do with it.} At release, choose which games to watch closely. After one week, decide
+where to invest (updates, marketing, DLC). The threshold should depend on the cost of a false alarm versus a missed
+success. Predictions are least reliable for free games and games close to the popularity threshold.
+
+\textbf{Future work.} A softer target (predict the number of reviews), the trend of the reviews over the first
+weeks, all 35{,}588 games, and games released after 2021.
 
 \textbf{Use of AI.} We used an AI assistant to write and review code and text. Every answer was checked;
 the 10 errors found are documented in \code{AI\_AUDIT.md} and the critical prompts in \code{PROMPT\_LOG.md}.

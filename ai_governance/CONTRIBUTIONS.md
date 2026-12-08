@@ -40,7 +40,7 @@ Each owner checks the code of their section and writes its "Reading (…, after 
 |---|---|---|
 | Final evaluation on the test set (gradient boosting and baseline, T = 0, 7, 30, 90, run once) | `05_models.ipynb`, section 9; report, test subsection | Lucas GREZES |
 | Uncertainty and limitations | report, "Uncertainty and limitations" | Arthur DISERBEAU |
-| Interpretation: what makes a success at T = 0 and T = 30 | report, end of the feature selection subsection | Jason ZOH |
+| Interpretation: what makes a success at T = 0 and T = 30 | report, end of the "Which features matter" subsection | Jason ZOH |
 | Error analysis summary, conclusion | report, error analysis and conclusion | Yohan ALLOUCHE |
 | Report review (numbers checked against the notebooks), slides (`presentation/slides.html`) | report, `presentation/` | Jason ZOH |
 | Presentation (12 min): introduction and data, then error analysis and conclusion | slides 1, 5, 6 | Yohan ALLOUCHE |

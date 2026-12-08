@@ -43,10 +43,10 @@ Each owner checks the code of their section and writes its "Reading (…, after 
 | Interpretation: what makes a success at T = 0 and T = 30 | report, end of the feature selection subsection | Jason ZOH |
 | Error analysis summary, conclusion | report, error analysis and conclusion | Yohan ALLOUCHE |
 | Report review (numbers checked against the notebooks), slides (`presentation/slides.html`) | report, `presentation/` | Jason ZOH |
-| Presentation (12 min): introduction and data, then error analysis and conclusion | slides 1–3, 11–13 | Yohan ALLOUCHE |
-| Presentation: target, split, uncertainty | slides 4–5 | Arthur DISERBEAU |
-| Presentation: features, leakage, what matters | slides 6–7 | Jason ZOH |
-| Presentation: protocol, models, test results | slides 8–10 | Lucas GREZES |
+| Presentation (12 min): introduction and data, then error analysis and conclusion | slides 1, 5, 6 | Yohan ALLOUCHE |
+| Presentation: target, split, uncertainty | slide 2 | Arthur DISERBEAU |
+| Presentation: features, leakage, what matters | slide 3 | Jason ZOH |
+| Presentation: protocol, models, test results | slide 4 | Lucas GREZES |
 
 ## AI governance per member
 

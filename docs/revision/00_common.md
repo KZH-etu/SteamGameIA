@@ -8,7 +8,7 @@ Read this first, then the file with your name. Everything here can be asked to a
 2. **Success** = in the **top 20%** of games by number of reviews in the first year (threshold **66 reviews**, computed on the train set only) **and** at least **80% positive** reviews.
 3. **Data:** 10,000 games released 2015–2021 (Kozyriev reviews + FronkonGames store data), 6.8 M reviews.
 4. **Split by release date:** train 70% (7,007 games, 2015-01-01 → 2020-05-20), validation 15% (1,499, → 2021-03-29), test 15% (1,494, → 2021-12-31). Success rate 13.2% / 15.7% / 14.9%.
-5. **Result so far (validation):** baseline logistic regression PR-AUC 0.407 / 0.743 / 0.810 / 0.850 at T = 0 / 7 / 30 / 90; best model gradient boosting 0.483 / 0.875 / 0.917 / 0.946. The test set has **not** been used yet (week 4).
+5. **Result (validation):** baseline logistic regression PR-AUC 0.407 / 0.743 / 0.810 / 0.850 at T = 0 / 7 / 30 / 90; best model gradient boosting 0.483 / 0.875 / 0.917 / 0.946. **Test (used once, week 4):** gradient boosting 0.448 / 0.865 / 0.917 / 0.942, baseline 0.401 / 0.708 / 0.781 / 0.825; the gain is significant at every T.
 
 ## 2. Pipeline of the code
 
@@ -59,6 +59,7 @@ Read this first, then the file with your name. Everything here can be asked to a
 | Baseline LR | 0.407 / 0.743 / 0.810 / 0.850 |
 | Tuned LR | 0.456 / 0.821 / 0.862 / 0.885 |
 | Gradient boosting | 0.483 / 0.875 / 0.917 / 0.946 |
+| Test: gradient boosting / baseline | 0.448 / 0.865 / 0.917 / 0.942 and 0.401 / 0.708 / 0.781 / 0.825 (random 0.149) |
 | Biggest jump | T = 0 → T = 7 (one week of reviews) |
 | Most important features at T = 30 | number of early reviews, then their share of positive reviews |
 
@@ -66,6 +67,6 @@ Read this first, then the file with your name. Everything here can be asked to a
 
 - **Why is T = 0 so much worse?** At release we only have the store page (price, languages, tags…). The first reviews are a direct measure of popularity and satisfaction. Part of the gain is also mechanical: the first reviews are counted in the one-year target (not leakage, since they are known at T).
 - **Why not accuracy?** See above: 84% for a model that never predicts a success.
-- **Is 0.917 too good to be true?** We checked for leakage (week 2 audit: 3 leaks removed). The score is high because early reviews are strongly linked to reviews after one year. The final check will be the single test evaluation.
+- **Is 0.917 too good to be true?** We checked for leakage (week 2 audit: 3 leaks removed). The score is high because early reviews are strongly linked to reviews after one year. The single test evaluation confirms it: 0.917 at T = 30 on unseen 2021 games, the same as on validation.
 - **Which model do you recommend?** Gradient boosting: best or tied at T ≥ 7, faster and simpler than stacking. For explanations, the logistic regression and the depth-3 tree.
 - **What did the AI do and how did you check it?** We used an AI assistant to write code; every answer was checked and 9 errors were found and documented in `ai_governance/AI_AUDIT.md` (e.g. memory crash, leaks, same-day split, bagging around the pipeline, bagged SVM votes). Prompts are in `PROMPT_LOG.md`.

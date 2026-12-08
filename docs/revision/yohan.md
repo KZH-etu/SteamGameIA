@@ -79,4 +79,5 @@ In the first run the best `l2_regularization` was 1, the largest value tested: m
 ### Possible questions
 - *Is the model bad on these games, or is the target hard?* Mostly the target: errors concentrate where the label is decided by a few reviews or a few percent of positive reviews.
 - *How could we reduce errors?* A softer target (regression on the number of reviews, or a margin around the threshold), signals on the trend of reviews (week 1 vs week 4), choosing the threshold on validation.
+- *Does the conclusion hold on the test set?* Yes (slide 6, small "test" numbers): gradient boosting 0.448 / 0.865 / 0.917 / 0.942 at T = 0 / 7 / 30 / 90, against 0.483 / 0.875 / 0.917 / 0.946 on validation. "One week is enough" holds: 0.865 at T = 7 on unseen 2021 games.
 - *Why compare error rate with success rate?* Errors are more frequent where classes are mixed; a group with more successes naturally has more errors. Free games have more errors than paid games with the same success rate, so they are genuinely harder.

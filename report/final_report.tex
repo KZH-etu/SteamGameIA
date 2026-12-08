@@ -330,22 +330,29 @@ set. Nothing was changed after seeing these numbers.
 \toprule
 Model & $T$ & PR-AUC test [95\% CI] & PR-AUC val & ROC-AUC & F1 & Precision & Recall \\
 \midrule
-Gradient boosting & 0  & \TODO{} & 0.483 & \TODO{} & \TODO{} & \TODO{} & \TODO{} \\
-Gradient boosting & 7  & \TODO{} & 0.875 & \TODO{} & \TODO{} & \TODO{} & \TODO{} \\
-Gradient boosting & 30 & \TODO{} & 0.917 & \TODO{} & \TODO{} & \TODO{} & \TODO{} \\
-Gradient boosting & 90 & \TODO{} & 0.946 & \TODO{} & \TODO{} & \TODO{} & \TODO{} \\
+Gradient boosting & 0  & 0.448 [0.381, 0.515] & 0.483 & 0.816 & 0.470 & 0.450 & 0.491 \\
+Gradient boosting & 7  & 0.865 [0.826, 0.899] & 0.875 & 0.953 & 0.773 & 0.724 & 0.829 \\
+Gradient boosting & 30 & 0.917 [0.889, 0.940] & 0.917 & 0.977 & 0.821 & 0.836 & 0.806 \\
+Gradient boosting & 90 & 0.942 [0.921, 0.961] & 0.946 & 0.984 & 0.863 & 0.923 & 0.811 \\
 \midrule
-Logistic regression (baseline) & 0  & \TODO{} & 0.407 & \TODO{} & \TODO{} & \TODO{} & \TODO{} \\
-Logistic regression (baseline) & 7  & \TODO{} & 0.743 & \TODO{} & \TODO{} & \TODO{} & \TODO{} \\
-Logistic regression (baseline) & 30 & \TODO{} & 0.810 & \TODO{} & \TODO{} & \TODO{} & \TODO{} \\
-Logistic regression (baseline) & 90 & \TODO{} & 0.850 & \TODO{} & \TODO{} & \TODO{} & \TODO{} \\
+Logistic regression (baseline) & 0  & 0.401 [0.333, 0.466] & 0.407 & 0.788 & 0.435 & 0.364 & 0.541 \\
+Logistic regression (baseline) & 7  & 0.708 [0.639, 0.774] & 0.743 & 0.921 & 0.670 & 0.668 & 0.671 \\
+Logistic regression (baseline) & 30 & 0.781 [0.722, 0.842] & 0.810 & 0.955 & 0.730 & 0.687 & 0.779 \\
+Logistic regression (baseline) & 90 & 0.825 [0.769, 0.880] & 0.850 & 0.967 & 0.764 & 0.754 & 0.775 \\
 \bottomrule
 \end{tabular}
 \end{center}
 
-\TODO{reading of the test results, after the run of section 9 of notebook 05: test vs validation (gap expected
-because the model was chosen among 13 on validation), paired gain over the baseline on the test set with its CI,
-and what the precision / recall mean for a studio (Figure~\ref{fig:test}).}
+\textbf{Reading.} The gradient boosting keeps its level on the unseen 2021 games: from $T = 7$ on, the test
+PR-AUC is within 0.01 of the validation one (0.865 against 0.875 at $T = 7$, 0.917 for both at $T = 30$). The
+largest drop is at $T = 0$ (0.448 against 0.483), still inside the validation interval: the small optimism
+expected from choosing among 13 models is visible only where the signal is weakest. On the same resampled test
+games (paired bootstrap), the gain over the baseline is $+0.047$ [0.002, 0.091] at $T = 0$, $+0.154$
+[0.103, 0.210] at $T = 7$, $+0.132$ [0.083, 0.189] at $T = 30$ and $+0.114$ [0.068, 0.169] at $T = 90$: it is
+significant at every $T$, but only just at release. For a studio, at $T = 7$ and with the threshold chosen on
+validation, 72\% of the games flagged are real successes and 83\% of the successes are found; at release, 45\%
+of the flagged games succeed (three times the 14.9\% base rate) but half of the successes are missed
+(Figure~\ref{fig:test}).
 
 \subsection{Uncertainty and limitations (Arthur DISERBEAU)}
 \textbf{Confidence intervals.} The validation set contains 1{,}499 games and about 235 successes, so a difference
@@ -413,12 +420,13 @@ is used once, after the choice, and why a test score below the validation score 
   \item Ensembles (voting, stacking) do not significantly beat the best single model: gradient boosting
         is the best trade-off between performance, training time and simplicity. The logistic regression
         remains the model to explain \emph{why} a game succeeds.
-  \item On the test set, \TODO{one sentence after the run: does the gradient boosting keep its level and its
-        gain over the baseline on unseen 2021 games?}
+  \item On the test set, used once, the gradient boosting keeps its level on unseen 2021 games (0.917 at
+        $T = 30$, as on validation) and its gain over the baseline stays significant at every $T$
+        ($+0.132$ [0.083, 0.189] at $T = 30$).
 \end{itemize}
 
 \textbf{Answer to the research question.} \emph{How early?} One week after release is enough for a reliable
-prediction (validation PR-AUC 0.875, \TODO{test value} on the test set); waiting one or three months adds a little.
+prediction (validation PR-AUC 0.875, 0.865 on the test set); waiting one or three months adds a little.
 At release, the prediction is only a ranking tool. \emph{Which features?} At release, the reach of the game
 (languages, Steam Cloud and Workshop), its price and a few niche tags; from one week on, the number and the share
 of positive early reviews.

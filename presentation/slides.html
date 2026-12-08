@@ -4,483 +4,647 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Steam Success Prediction</title>
-<!-- Slides of the oral (week 4). Open in a browser: arrows / space to move, F = full screen, P = print to PDF.
-     Figures are read from ../report/figures/ (written by the notebooks). -->
+<!-- Fonts are optional: without internet the page falls back to Segoe UI / system fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
-  :root {
-    --bg: #e9ebef;
-    --surface: #ffffff;
-    --ink: #1f2328;
-    --ink-2: #4b5260;
-    --muted: #7a8190;
-    --line: #dde1e7;
-    --soft: #f4f6f9;
-    --accent: #2a78d6;      /* gradient boosting, series 1 */
-    --accent-2: #eb6834;    /* baseline, series 2 */
-    --accent-soft: #e8f1fc;
-    --todo: #fff3c4;
-  }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
-    font-family: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif; }
-  .stage { position: fixed; inset: 0; display: grid; place-items: center; overflow: hidden; }
-  .deck { width: 1280px; height: 720px; position: relative; transform-origin: center center; }
-  .slide { position: absolute; inset: 0; background: var(--surface); border-radius: 6px;
-    box-shadow: 0 10px 40px rgba(20, 30, 50, .12); padding: 56px 72px 64px; display: none; flex-direction: column; }
-  .slide.active { display: flex; }
+:root{
+  --bg:#05070f; --ink:#f3f6fd; --ink-2:#aeb7cb; --mute:#717a92; --line:rgba(255,255,255,.10);
+  --card:rgba(255,255,255,.045); --card-2:rgba(255,255,255,.08);
+  --gb:#4f9dff; --base:#ff8a4c; --gold:#ffc857; --bad:#ff5d73; --violet:#a98bff; --teal:#50cdbe; --train:#6e8cd7;
+  --head:"Space Grotesk","Segoe UI",system-ui,sans-serif; --body:"Inter","Segoe UI",system-ui,sans-serif;
+  --ease:cubic-bezier(.2,.8,.2,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--ink);font-family:var(--body);overflow:hidden}
+b{font-weight:600;color:var(--ink)}
+#viewport{position:fixed;inset:0;display:grid;place-items:center}
+#stage{position:relative;width:1600px;height:900px;flex:none;overflow:hidden;
+  background:radial-gradient(1100px 650px at 12% 8%,rgba(79,157,255,.14),transparent 60%),
+             radial-gradient(900px 600px at 92% 95%,rgba(169,139,255,.13),transparent 60%),#070a14}
+#stage::before{content:"";position:absolute;inset:-30%;z-index:0;opacity:.22;filter:blur(90px);
+  background:conic-gradient(from 0deg at 50% 50%,#1d4fa8,#3a2a78,#0d3b4a,#5a3d12,#1d4fa8);animation:spin 80s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#sky{position:absolute;left:0;top:0;width:1600px;height:900px;z-index:1;pointer-events:none}
 
-  /* header line of each slide */
-  .kicker { font-size: 15px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin: 0 0 8px; }
-  h1 { font-size: 40px; line-height: 1.15; margin: 0 0 26px; font-weight: 700; letter-spacing: -.01em; }
-  h2 { font-size: 21px; margin: 0 0 10px; font-weight: 650; }
-  p, li { font-size: 21px; line-height: 1.45; color: var(--ink-2); }
-  p { margin: 0 0 12px; }
-  ul { margin: 0; padding-left: 24px; }
-  li { margin-bottom: 9px; }
-  li::marker { color: var(--muted); }
-  b, strong { color: var(--ink); font-weight: 650; }
-  code { font-family: Consolas, "Cascadia Mono", Menlo, monospace; font-size: .88em; background: var(--soft);
-    padding: 1px 6px; border-radius: 4px; color: var(--ink); }
-  .small { font-size: 17px; }
-  .muted { color: var(--muted); }
+/* ---------- slides and steps ---------- */
+.slide,.main6{position:absolute;inset:0;padding:60px 100px 0}
+.slide{z-index:2;opacity:0;visibility:hidden;transform:translateY(34px) scale(.985);filter:blur(10px);
+  transition:opacity .8s var(--ease),transform .9s var(--ease),filter .8s var(--ease),visibility 0s linear .9s}
+.slide.active{opacity:1;visibility:visible;transform:none;filter:none;transition-delay:0s}
+.slide.past{transform:translateY(-34px) scale(.985)}
+[data-s]{opacity:0;transform:translateY(24px);transition:opacity .7s var(--ease) var(--d,0s),transform .9s var(--ease) var(--d,0s)}
+[data-s].shown{opacity:1;transform:none}
+.abs{position:absolute}
 
-  .footer { position: absolute; left: 72px; right: 72px; bottom: 22px; display: flex; justify-content: space-between;
-    font-size: 14px; color: var(--muted); }
-  .speaker { font-weight: 600; color: var(--ink-2); }
+.kicker{display:inline-flex;align-items:center;gap:12px;font:600 14px/1 var(--body);letter-spacing:.2em;text-transform:uppercase;color:var(--ink-2)}
+.kicker::before{content:"";width:30px;height:2px;border-radius:2px;background:linear-gradient(90deg,var(--gb),var(--gold))}
+h1{font:700 50px/1.08 var(--head);letter-spacing:-.02em;margin-top:16px}
+.slide.active h1{animation:rise 1s var(--ease) both .15s}
+.slide.active .kicker{animation:rise .9s var(--ease) both}
+@keyframes rise{from{opacity:0;transform:translateY(26px);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+.grad{background:linear-gradient(92deg,#fff 0%,#b5d3ff 45%,var(--gold) 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.gold{color:var(--gold)} .blue{color:var(--gb)} .orange{color:var(--base)} .red{color:var(--bad)} .muted{color:var(--mute)}
 
-  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 44px; flex: 1; min-height: 0; align-items: start; }
-  .cols.wide-left { grid-template-columns: 1.25fr 1fr; }
-  .cols.wide-right { grid-template-columns: 1fr 1.6fr; }
-  .card { background: var(--soft); border-radius: 10px; padding: 20px 24px; }
-  .card.accent { background: var(--accent-soft); }
-  .card p:last-child, .card ul:last-child { margin-bottom: 0; }
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px 26px;
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.card.glow{border-color:rgba(255,200,87,.45);box-shadow:0 0 0 1px rgba(255,200,87,.15),0 20px 60px -20px rgba(255,200,87,.35)}
+.label{font:600 13px/1 var(--body);letter-spacing:.16em;text-transform:uppercase;color:var(--mute);margin-bottom:14px}
+p,li{font-size:19px;line-height:1.45;color:var(--ink-2)}
+.small{font-size:16px}
+ul.clean{list-style:none} ul.clean li{position:relative;padding-left:22px;margin:8px 0}
+ul.clean li::before{content:"";position:absolute;left:2px;top:.62em;width:7px;height:7px;border-radius:50%;background:var(--gb)}
+.num{font:700 54px/1 var(--head);letter-spacing:-.02em}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:middle;margin-right:8px}
+.ring{display:inline-block;width:12px;height:12px;border-radius:50%;border:2px solid var(--bad);vertical-align:middle;margin-right:8px}
 
-  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-bottom: 22px; }
-  .tile { background: var(--soft); border-radius: 10px; padding: 16px 20px; }
-  .tile .num { font-size: 38px; font-weight: 700; color: var(--ink); line-height: 1.1; }
-  .tile .lab { font-size: 16px; color: var(--ink-2); margin-top: 4px; }
+/* bars that grow when their step is shown */
+.bar{position:relative;height:14px;border-radius:7px;background:rgba(255,255,255,.07);overflow:hidden}
+.bar>i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:7px;background:linear-gradient(90deg,#3c7ee0,var(--gb));
+  transition:width 1.4s var(--ease) calc(var(--d,0s) + .25s)}
+.shown .bar>i{width:var(--w)}
+.bar.gold>i{background:linear-gradient(90deg,#e39b1e,var(--gold))}
+.bar.orange>i{background:linear-gradient(90deg,#d8622a,var(--base))}
+.bar.grey>i{background:#59627a}
 
-  figure { margin: 0; display: flex; flex-direction: column; min-height: 0; }
-  figure img { max-width: 100%; max-height: 100%; object-fit: contain; min-height: 0; }
-  figcaption { font-size: 14px; color: var(--muted); margin-top: 6px; }
+/* svg */
+svg text{font-family:var(--body);fill:var(--ink-2);font-size:15px}
+.grid{stroke:rgba(255,255,255,.08);stroke-width:1}
+.draw{stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 1.8s var(--ease) var(--d,0s)}
+.shown .draw{stroke-dashoffset:0}
+.pop{transform:scale(0);transform-box:fill-box;transform-origin:center;transition:transform .7s cubic-bezier(.3,1.6,.5,1) var(--d,0s)}
+.shown .pop{transform:scale(1)}
+.fade{opacity:0;transition:opacity .8s ease var(--d,0s)} .shown .fade{opacity:1}
 
-  table { border-collapse: collapse; width: 100%; font-size: 18px; }
-  th, td { padding: 7px 10px; text-align: right; border-bottom: 1px solid var(--line); }
-  th:first-child, td:first-child { text-align: left; }
-  th { font-size: 14px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600; }
-  tr.best td { font-weight: 650; color: var(--ink); }
-  td .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; vertical-align: 1px; }
-  .todo { background: var(--todo); border-radius: 4px; padding: 0 6px; }
+/* ---------- slide 1 ---------- */
+.hero{position:absolute;left:0;right:0;top:215px;text-align:center;transform-origin:50% 0;transition:transform 1.1s var(--ease)}
+.hero h1{font-size:112px;line-height:1;margin:26px 0 22px}
+.hero .sub{font-size:27px;color:var(--ink-2)}
+.names{display:flex;justify-content:center;gap:34px;margin-top:46px;font:500 19px var(--body);color:var(--ink)}
+.names span{padding:9px 18px;border:1px solid var(--line);border-radius:999px;background:var(--card)}
+.legend-sky{margin-top:30px;font-size:15px;color:var(--mute)}
+.names,.legend-sky{transition:opacity .6s ease}
+.s1.at-1 .hero{transform:translateY(-175px) scale(.6)}
+.s1.at-1 .names,.s1.at-1 .legend-sky{opacity:0}
+.qtext{font:600 30px/1.3 var(--head);color:var(--ink);text-align:center}
+.flow{display:flex;align-items:stretch;gap:22px}
+.flow .card{flex:1}
+.arrow{width:70px;display:grid;place-items:center}
+.fixes{display:flex;gap:14px;margin-top:20px}
+.fix{flex:1;font-size:15px;line-height:1.4;color:var(--ink-2);padding:12px 16px;border-radius:14px;background:rgba(255,255,255,.03);border:1px solid var(--line)}
+.fix b{display:block;color:var(--ink);margin-bottom:2px}
 
-  /* split timeline */
-  .timeline { display: flex; height: 64px; border-radius: 8px; overflow: hidden; margin: 6px 0 10px; gap: 2px; }
-  .timeline div { display: flex; flex-direction: column; justify-content: center; padding: 0 10px; white-space: nowrap; color: #fff; font-size: 16px; }
-  .timeline .tr { flex: 70; background: #1c5cab; }
-  .timeline .va { flex: 15; background: #3987e5; }
-  .timeline .te { flex: 15; background: #6da7ec; }
-  .timeline b { color: #fff; }
-  .dates { display: flex; font-size: 14px; color: var(--muted); }
-  .dates span:nth-child(1) { flex: 70; } .dates span:nth-child(2) { flex: 15; } .dates span:nth-child(3) { flex: 15; }
+/* ---------- slide 2 ---------- */
+.gates{display:flex;align-items:center;gap:16px}
+.gate{flex:1;height:170px}
+.gate .num{margin-bottom:10px}
+.and{font:700 22px var(--head);color:var(--gold);letter-spacing:.1em}
+.frow{display:grid;grid-template-columns:200px 1fr 150px;align-items:center;gap:18px;margin:18px 0}
+.frow .fl{font-size:17px;color:var(--ink-2)}
+.frow .fv{font:600 22px var(--head);text-align:right}
+.seg{position:absolute;top:0;padding-top:10px;border-top:2px solid;font-size:15px;color:var(--ink-2)}
+.seg b{font:600 17px var(--head);margin-right:6px}
+.dates{position:absolute;top:-112px;font-size:13px;color:var(--mute);transform:translateX(-50%)}
 
-  .formula { font-size: 24px; background: var(--accent-soft); border-radius: 10px; padding: 16px 22px; margin-bottom: 18px; color: var(--ink); }
+/* ---------- slide 3 ---------- */
+.chips{display:flex;flex-wrap:wrap;gap:9px;margin-bottom:20px}
+.chip{position:relative;font:500 15px/1 var(--body);padding:9px 14px;border-radius:999px;background:var(--card-2);border:1px solid var(--line);color:var(--ink);
+  opacity:0;transform:translateY(10px) scale(.9);transition:all .6s cubic-bezier(.3,1.5,.5,1) var(--d,0s)}
+.shown .chip{opacity:1;transform:none}
+.chip.signal{background:rgba(255,200,87,.12);border-color:rgba(255,200,87,.5);color:var(--gold)}
+.chip.leak{color:var(--ink-2)}
+.chip.leak::after{content:"";position:absolute;left:10px;right:10px;top:50%;height:2px;background:var(--bad);transform:scaleX(0);transform-origin:left;
+  transition:transform .5s ease calc(var(--d,0s) + .9s)}
+.shown .chip.leak::after{transform:scaleX(1)}
+.leakrow{display:flex;gap:14px;margin-top:12px;font-size:16px;line-height:1.4;color:var(--ink-2)}
+.leakrow .x{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:rgba(255,93,115,.15);color:var(--bad);font-weight:700}
+.irow{display:grid;grid-template-columns:270px 1fr 70px;gap:16px;align-items:center;margin:16px 0}
+.irow .bar{height:22px;border-radius:8px}.irow .bar>i{border-radius:8px}
+.irow span{font-size:17px}.irow .v{font:600 20px var(--head);text-align:right}
 
-  /* chart */
-  .chart text { font-family: inherit; fill: var(--ink-2); font-size: 14px; }
-  .chart .axis { stroke: var(--line); }
-  .chart .grid { stroke: var(--line); stroke-dasharray: 2 4; }
-  .chart .series { fill: none; stroke-width: 2.5; }
-  .chart .pt { stroke: var(--surface); stroke-width: 2; }
-  .chart .lab { font-size: 15px; font-weight: 600; fill: var(--ink); }
+/* ---------- slide 4 ---------- */
+.proto{display:flex;gap:22px}
+.proto .card{flex:1;padding:18px 22px}
+.proto h3{font:600 19px var(--head);margin-bottom:6px}
+.proto p{font-size:15px}
+.lb{width:100%;border-collapse:collapse}
+.lb td{padding:4px 0;font-size:15px;color:var(--ink-2);white-space:nowrap}
+.lb td.v{font:600 16px var(--head);color:var(--ink);text-align:right;padding-left:12px}
+.lb td.t{text-align:right;color:var(--mute);width:56px}
+.lb .bar{height:8px;width:150px;margin-left:14px}
+.lb tr.me td{color:var(--ink)}
+.tt{width:100%;border-collapse:collapse;font-size:15px}
+.tt th{font:600 12px var(--body);letter-spacing:.1em;text-transform:uppercase;color:var(--mute);text-align:right;padding:4px 0 6px}
+.tt th:first-child,.tt td:first-child{text-align:left}
+.tt td{padding:5px 0;text-align:right;color:var(--ink-2);border-top:1px solid var(--line)}
+.tt td.gbv{font:600 17px var(--head);color:var(--gb)}
+.pending{color:var(--mute)!important}
 
-  /* title slide */
-  .title-slide { justify-content: center; padding-left: 96px; }
-  .title-slide h1 { font-size: 52px; max-width: 980px; margin-bottom: 22px; }
-  .title-slide .names { font-size: 24px; color: var(--ink); margin-bottom: 8px; }
-  .bar { width: 80px; height: 6px; background: var(--accent); border-radius: 3px; margin-bottom: 30px; }
+/* ---------- slide 5 ---------- */
+.stat{display:grid;grid-template-columns:34px 110px 1fr;align-items:center;margin:8px 0}
+.stat .num{font-size:44px}
+.stat>span:last-child{font-size:18px;color:var(--ink-2)}
 
-  .progress { position: fixed; left: 0; bottom: 0; height: 4px; background: var(--accent); transition: width .2s; }
-  .hint { position: fixed; right: 14px; bottom: 10px; font-size: 12px; color: var(--muted); }
+/* ---------- slide 6 ---------- */
+.track{position:relative;display:flex;gap:24px}
+.track::before{content:"";position:absolute;left:40px;right:40px;top:50%;height:2px;background:linear-gradient(90deg,var(--line),rgba(79,157,255,.6),var(--line))}
+.node{position:relative;flex:1;text-align:center;padding:22px 18px}
+.node .num{font-size:60px;margin:10px 0 6px}
+.node .t{font:600 15px var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.node .cap{font-size:16px}
+.node.win{border-color:rgba(255,200,87,.6);box-shadow:0 0 0 1px rgba(255,200,87,.2),0 24px 70px -20px rgba(255,200,87,.45)}
+.badge{position:absolute;top:-14px;left:50%;transform:translateX(-50%);font:700 12px var(--body);letter-spacing:.14em;text-transform:uppercase;
+  padding:6px 12px;border-radius:999px;background:var(--gold);color:#1a1205}
+.trio{display:flex;gap:22px}.trio .card{flex:1}
+.trio h3{font:600 21px var(--head);margin-bottom:6px}
+.main6{transition:opacity .8s ease,filter .8s ease}
+.s6.at-2 .main6{opacity:0;filter:blur(8px)}
+.thanks{left:0;right:0;top:290px;text-align:center}
+.thanks .big{font:700 140px/1.1 var(--head);letter-spacing:-.03em}
+.thanks p{font-size:30px;margin-top:16px;color:var(--ink-2)}
 
-  @media print {
-    @page { size: 1280px 720px; margin: 0; }
-    html, body { background: #fff; height: auto; }
-    .stage { position: static; display: block; }
-    .deck { transform: none !important; width: 1280px; height: auto; }
-    .slide { display: flex !important; position: relative; width: 1280px; height: 720px; box-shadow: none;
-      border-radius: 0; page-break-after: always; break-after: page; }
-    .progress, .hint { display: none; }
-    .todo { background: none; }
-  }
+/* ---------- chrome ---------- */
+#footer{position:absolute;left:100px;right:100px;bottom:24px;z-index:5;display:flex;justify-content:space-between;align-items:center;font:500 15px var(--body);color:var(--mute)}
+.who{display:flex;align-items:center;gap:10px;color:var(--ink-2)}
+.who i{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:700 12px var(--body);font-style:normal;color:#06080f;background:linear-gradient(135deg,var(--gb),var(--gold))}
+.dots{display:flex;gap:7px}
+.dots b{width:8px;height:8px;border-radius:4px;background:rgba(255,255,255,.18);transition:all .4s var(--ease)}
+.dots b.on{background:var(--ink);width:24px}
+#progress{position:absolute;left:0;top:0;height:3px;z-index:5;background:linear-gradient(90deg,var(--gb),var(--violet),var(--gold));transition:width .6s var(--ease)}
+#hint{position:absolute;bottom:70px;left:50%;transform:translateX(-50%);z-index:5;font-size:15px;color:var(--mute);padding:8px 16px;border-radius:999px;border:1px solid var(--line);transition:opacity .8s}
+/* ?still in the URL: final state of every step, no animation (static check, slow computers) */
+.still *,.still *::before,.still *::after{transition:none!important;animation:none!important}
+@media (prefers-reduced-motion:reduce){*{transition-duration:.01s!important;animation-duration:.01s!important}}
 </style>
 </head>
 <body>
-<div class="stage">
-<div class="deck" id="deck">
+<div id="viewport"><div id="stage">
+<canvas id="sky"></canvas>
+<div id="progress"></div>
 
-<!-- 1 · Yohan -->
-<section class="slide title-slide" data-speaker="Yohan ALLOUCHE">
-  <div class="bar"></div>
-  <h1>Predicting the success of Steam games from their first days after release</h1>
-  <div class="names">Yohan ALLOUCHE · Arthur DISERBEAU · Jason ZOH · Lucas GREZES</div>
-  <p class="muted">ESILV A4 – Data &amp; AI · Machine Learning project · December 2026</p>
-</section>
-
-<!-- 2 · Yohan -->
-<section class="slide" data-speaker="Yohan ALLOUCHE">
-  <div class="kicker">Business question</div>
-  <h1>A studio has to decide fast whether a new game is worth investing in</h1>
-  <div class="cols wide-left">
-    <div>
-      <ul>
-        <li>Thousands of games are released on Steam every year; <b>only a few succeed</b>.</li>
-        <li>After the release, the studio decides on <b>updates, marketing, DLC</b>.</li>
-        <li>Sales are private, but <b>user reviews are public</b>: the number of reviews is the usual proxy for popularity.</li>
-      </ul>
-    </div>
-    <div class="card accent">
-      <h2>Research question</h2>
-      <p>Using what is known <b>T days after release</b> (T = 0, 7, 30, 90), can we predict whether a game will be a <b>success one year later</b>?</p>
-      <p><b>How early</b> is it reliable, and <b>which features</b> matter the most?</p>
-    </div>
+<!-- ============ 1 · Yohan · question and data ============ -->
+<section class="slide s1" data-speaker="Yohan ALLOUCHE" data-steps="3">
+  <div class="hero">
+    <div class="kicker">Machine Learning project · ESILV A4 · December 2026</div>
+    <h1><span class="grad">Will this game make it?</span></h1>
+    <p class="sub">Predicting the success of a Steam game from its first days after release</p>
+    <div class="names"><span>Yohan ALLOUCHE</span><span>Arthur DISERBEAU</span><span>Jason ZOH</span><span>Lucas GREZES</span></div>
+    <p class="legend-sky"><span class="dot" style="background:var(--gold)"></span>each light is one of our 1,499 validation games · gold = a success</p>
   </div>
-</section>
 
-<!-- 3 · Yohan -->
-<section class="slide" data-speaker="Yohan ALLOUCHE">
-  <div class="kicker">Data · Module 1</div>
-  <h1>Two Kaggle datasets merged on the Steam <code>app_id</code></h1>
-  <div class="tiles">
-    <div class="tile"><div class="num">10,000</div><div class="lab">games released 2015–2021, sampled <b>by game</b></div></div>
-    <div class="tile"><div class="num">6.8 M</div><div class="lab">dated user reviews kept</div></div>
-    <div class="tile"><div class="num">77.5%</div><div class="lab">of games found in the store data after the header fix</div></div>
-  </div>
-  <div class="cols">
-    <ul class="small">
-      <li><b>Reviews</b> (Kozyriev): 41 M reviews with date and recommendation.</li>
-      <li><b>Store data</b> (FronkonGames): price, platforms, languages, genres, tags.</li>
-      <li>A broken header shifted every column after <code>Price</code>: <b>0 match</b> before the fix.</li>
-    </ul>
-    <ul class="small">
-      <li>Sampling <b>reviews</b> would change each game's number of reviews, hence the target.</li>
-      <li>2 GB file read in chunks, each chunk <b>filtered before being kept</b> (first version crashed the kernel).</li>
-      <li>Reviews posted before release (6.45%, early access) removed.</li>
-    </ul>
-  </div>
-</section>
-
-<!-- 4 · Arthur -->
-<section class="slide" data-speaker="Arthur DISERBEAU">
-  <div class="kicker">Target and split · Module 2</div>
-  <h1>Success = popular <em>and</em> liked during the first year</h1>
-  <div class="formula">success = <b>top 20%</b> by number of reviews in year 1 (≥ <b>66</b>) <b>and</b> ≥ <b>80%</b> positive reviews</div>
-  <div class="cols wide-left">
-    <div>
-      <h2>Split by release date: predict future games from past ones</h2>
-      <div class="timeline">
-        <div class="tr"><b>Train</b><span>7,007 games · 13.2% successes</span></div>
-        <div class="va"><b>Val</b><span>1,499 · 15.7%</span></div>
-        <div class="te"><b>Test</b><span>1,494 · 14.9%</span></div>
-      </div>
-      <div class="dates"><span>2015-01-01</span><span>2020-05-21</span><span>2021-03-30</span></div>
-    </div>
-    <ul class="small">
-      <li>Threshold computed on <b>train only</b> (on all games: 69, and 36 labels change).</li>
-      <li>2,200 games without any review are <b>kept as failures</b> (no survivorship bias).</li>
-      <li>No release day shared between two splits.</li>
-      <li>Success rate moves over time: each model is compared with the <b>random level of the same split</b>.</li>
-    </ul>
-  </div>
-</section>
-
-<!-- 5 · Arthur -->
-<section class="slide" data-speaker="Arthur DISERBEAU">
-  <div class="kicker">Uncertainty</div>
-  <h1>Only 235 successes in validation: a 0.01 difference can be noise</h1>
-  <div class="cols">
-    <div>
-      <ul>
-        <li><b>Bootstrap:</b> resample the 1,499 validation games 1,000 times → 95% interval of the PR-AUC.</li>
-        <li><b>Paired comparison:</b> both models scored on the <b>same</b> resampled games; the gain is significant if its interval excludes 0.</li>
-        <li>13 models compared on one validation set: the winner is a bit lucky → the <b>test set is used once</b>, at the end.</li>
-      </ul>
-    </div>
-    <div>
-      <div class="card accent" style="margin-bottom:18px">
-        <h2>Gradient boosting vs baseline, T = 30</h2>
-        <p style="font-size:30px;color:var(--ink);font-weight:700;margin:4px 0">+0.107 <span style="font-size:20px;font-weight:500;color:var(--ink-2)">[0.076, 0.142]</span></p>
-        <p class="small">significant gain</p>
-      </div>
-      <div class="card">
-        <h2>Best five models at T = 30</h2>
-        <p class="small">0.910 to 0.917, intervals ≈ [0.88, 0.94] overlap → <b>we cannot rank them</b>.</p>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- 6 · Jason -->
-<section class="slide" data-speaker="Jason ZOH">
-  <div class="kicker">Features and leakage · Module 3</div>
-  <h1>Every feature must be known at prediction time</h1>
-  <div class="cols">
-    <div>
-      <h2>Features</h2>
-      <ul class="small">
-        <li><b>At release (T = 0):</b> price, free, platforms, number of languages, month and weekday, description length, 14 genres, 24 categories, 167 tags (kept if on ≥ 1% of <b>train</b> games).</li>
-        <li><b>Early signals at T:</b> number of reviews, share of positive reviews (unknown, not 0, if no review).</li>
-      </ul>
-    </div>
-    <div class="card">
-      <h2>Leakage audit: "when is this value measured?"</h2>
-      <ul class="small">
-        <li>Removed: rating, current price, discount, DLC count, release year.</li>
-        <li><b>Hours played</b> are read at collection time: 13.6% of first-month reviews show more hours than the time since release.</li>
-        <li><b>9 Steam categories added later</b>: <i>Remote Play Together</i> (created 2019) on 10.5% of 2015 games. T = 0 score 0.435 → <b>0.411</b>, the honest one.</li>
-      </ul>
-    </div>
-  </div>
-</section>
-
-<!-- 7 · Jason -->
-<section class="slide" data-speaker="Jason ZOH">
-  <div class="kicker">What matters · feature selection and permutation importance</div>
-  <h1>At release the store page helps a little; after one month the first reviews carry almost everything</h1>
-  <div class="cols wide-right">
-    <ul class="small">
-      <li><b>T = 0:</b> number of languages, Steam Cloud, price (free or not), a few niche tags → PR-AUC only ≈ 0.45–0.5.</li>
-      <li><b>T = 30:</b> shuffling the number of early reviews drops the PR-AUC by <b>0.71</b>, their share of positive by <b>0.27</b>; every other feature &lt; 0.01.</li>
-      <li>L1 selection keeps 33 of 236 features and lifts the baseline from 0.810 to <b>0.852</b>: it overfitted.</li>
-      <li class="muted">Associations, not causes: a free game is tried by more people, it is not "better".</li>
-    </ul>
-    <figure>
-      <img src="../report/figures/permutation_importance.png" alt="Permutation importance of a gradient boosting at T = 0 and T = 30">
-      <figcaption>Drop of the validation PR-AUC when a feature is shuffled (notebook 06).</figcaption>
-    </figure>
-  </div>
-</section>
-
-<!-- 8 · Lucas -->
-<section class="slide" data-speaker="Lucas GREZES">
-  <div class="kicker">Protocol and baseline · Module 4</div>
-  <h1>A fair protocol before any model</h1>
-  <div class="cols">
-    <ul class="small">
-      <li><b>Pipeline</b> fitted on train only: median imputation and scaling for numbers, one-hot for month and weekday.</li>
-      <li><b>PR-AUC</b> as main metric: always saying "failure" gives 84% accuracy and learns nothing; a random model scores 0.157.</li>
-      <li><b>Tuning on our validation fold</b> (<code>PredefinedSplit</code>), never random folds that mix past and future games.</li>
-    </ul>
-    <div>
-      <h2>Baseline: logistic regression (validation PR-AUC)</h2>
-      <table>
-        <tr><th>Model</th><th>T = 0</th><th>7</th><th>30</th><th>90</th></tr>
-        <tr><td>Random level</td><td>0.157</td><td>0.157</td><td>0.157</td><td>0.157</td></tr>
-        <tr class="best"><td>Logistic regression</td><td>0.407</td><td>0.743</td><td>0.810</td><td>0.850</td></tr>
-      </table>
-      <p class="small" style="margin-top:14px">Simple, fast, handles the imbalance, interpretable: its coefficients revealed the late Steam categories.</p>
-    </div>
-  </div>
-</section>
-
-<!-- 9 · Lucas -->
-<section class="slide" data-speaker="Lucas GREZES">
-  <div class="kicker">Models · week 3</div>
-  <h1>13 models tuned on validation: gradient boosting is kept</h1>
-  <div class="cols wide-left">
-    <svg class="chart" viewBox="0 0 620 360" role="img" aria-label="Validation PR-AUC as a function of T for gradient boosting and the baseline">
-      <g>
-        <line class="grid" x1="50" x2="420" y1="290" y2="290"/><text x="40" y="295" text-anchor="end">0</text>
-        <line class="grid" x1="50" x2="420" y1="227.5" y2="227.5"/><text x="40" y="232" text-anchor="end">0.25</text>
-        <line class="grid" x1="50" x2="420" y1="165" y2="165"/><text x="40" y="170" text-anchor="end">0.5</text>
-        <line class="grid" x1="50" x2="420" y1="102.5" y2="102.5"/><text x="40" y="107" text-anchor="end">0.75</text>
-        <line class="grid" x1="50" x2="420" y1="40" y2="40"/><text x="40" y="45" text-anchor="end">1</text>
-        <line class="axis" x1="50" x2="420" y1="290" y2="290"/>
-        <text x="80" y="316" text-anchor="middle">T = 0</text><text x="190" y="316" text-anchor="middle">7</text>
-        <text x="300" y="316" text-anchor="middle">30</text><text x="410" y="316" text-anchor="middle">90</text>
-        <text x="245" y="344" text-anchor="middle">days after release</text>
+  <div class="abs" data-s="1" style="left:100px;top:265px;width:1400px">
+    <p class="qtext">Using only what is known <span class="blue">T days</span> after release,<br>can we predict <span class="gold">success one year later</span>?</p>
+    <svg viewBox="0 0 1400 120" style="width:1400px;height:120px;margin-top:8px;overflow:visible">
+      <path class="draw" pathLength="1" d="M20 58 H675" stroke="var(--gb)" stroke-width="3" fill="none"/>
+      <path class="draw" pathLength="1" d="M675 58 H1380" stroke="rgba(255,255,255,.25)" stroke-width="2" fill="none" style="--d:.9s"/>
+      <g class="pop" style="--d:.2s"><circle cx="20" cy="58" r="9" fill="var(--gb)"/></g>
+      <g class="pop" style="--d:.45s"><circle cx="188" cy="58" r="9" fill="var(--gb)"/></g>
+      <g class="pop" style="--d:.7s"><circle cx="390" cy="58" r="9" fill="var(--gb)"/></g>
+      <g class="pop" style="--d:.95s"><circle cx="675" cy="58" r="9" fill="var(--gb)"/></g>
+      <g class="pop" style="--d:1.6s"><circle cx="1380" cy="58" r="16" fill="none" stroke="var(--gold)" stroke-width="3"/><circle cx="1380" cy="58" r="7" fill="var(--gold)"/></g>
+      <g class="fade" style="--d:.3s">
+        <text x="20" y="25" text-anchor="middle" style="fill:var(--ink)">release</text><text x="20" y="98" text-anchor="middle">T = 0</text>
+        <text x="188" y="98" text-anchor="middle">T = 7 days</text><text x="390" y="98" text-anchor="middle">T = 30</text><text x="675" y="98" text-anchor="middle">T = 90</text>
+        <text x="350" y="25" text-anchor="middle" style="fill:var(--gb)">what the model may see</text>
       </g>
-      <line x1="50" x2="420" y1="250.75" y2="250.75" stroke="#8a909c" stroke-width="2" stroke-dasharray="6 5"/>
-      <text class="lab" x="428" y="255" style="font-weight:500;fill:var(--ink-2)">Random 0.157</text>
-      <polyline class="series" stroke="var(--accent-2)" points="80,188.25 190,104.25 300,87.5 410,77.5"/>
-      <polyline class="series" stroke="var(--accent)" points="80,169.25 190,71.25 300,60.75 410,53.5"/>
-      <g fill="var(--accent-2)">
-        <circle class="pt" cx="80" cy="188.25" r="6"><title>Baseline, T = 0: 0.407</title></circle>
-        <circle class="pt" cx="190" cy="104.25" r="6"><title>Baseline, T = 7: 0.743</title></circle>
-        <circle class="pt" cx="300" cy="87.5" r="6"><title>Baseline, T = 30: 0.810</title></circle>
-        <circle class="pt" cx="410" cy="77.5" r="6"><title>Baseline, T = 90: 0.850</title></circle>
-      </g>
-      <g fill="var(--accent)">
-        <circle class="pt" cx="80" cy="169.25" r="6"><title>Gradient boosting, T = 0: 0.483</title></circle>
-        <circle class="pt" cx="190" cy="71.25" r="6"><title>Gradient boosting, T = 7: 0.875</title></circle>
-        <circle class="pt" cx="300" cy="60.75" r="6"><title>Gradient boosting, T = 30: 0.917</title></circle>
-        <circle class="pt" cx="410" cy="53.5" r="6"><title>Gradient boosting, T = 90: 0.946</title></circle>
-      </g>
-      <text class="lab" x="428" y="52">Gradient boosting 0.946</text>
-      <text class="lab" x="428" y="84">Baseline 0.850</text>
-      <text class="lab" x="80" y="155" text-anchor="middle" style="font-weight:500">0.483</text>
-      <text class="lab" x="80" y="212" text-anchor="middle" style="font-weight:500">0.407</text>
+      <g class="fade" style="--d:1.6s"><text x="1380" y="25" text-anchor="end" style="fill:var(--gold);font-weight:600">1 year: success?</text><text x="1380" y="104" text-anchor="end">what we predict</text></g>
     </svg>
-    <div>
-      <table>
-        <tr><th>Validation, T = 30</th><th>PR-AUC</th><th>Fit (s)</th></tr>
-        <tr class="best"><td><span class="dot" style="background:var(--accent)"></span>Gradient boosting</td><td>0.917</td><td>8</td></tr>
-        <tr><td>Bagging of trees</td><td>0.916</td><td>1</td></tr>
-        <tr><td>Stacking (LR + RF + GB)</td><td>0.915</td><td>49</td></tr>
-        <tr><td>Random forest</td><td>0.910</td><td>10</td></tr>
-        <tr><td>Decision tree</td><td>0.901</td><td>0.2</td></tr>
-        <tr><td>MLP (out of course)</td><td>0.895</td><td>4</td></tr>
-        <tr><td>Logistic regression, tuned</td><td>0.862</td><td>1</td></tr>
-        <tr><td><span class="dot" style="background:var(--accent-2)"></span>Baseline</td><td>0.810</td><td>0.3</td></tr>
-      </table>
-      <p class="small" style="margin-top:12px">Best or tied at T = 7, 30, 90; as good as the ensembles, 6× faster than stacking.</p>
+    <p class="small" style="text-align:center;margin-top:4px">A studio must decide early whether to keep investing (updates, marketing, DLC). Sales are private, <b>reviews are public</b>.</p>
+  </div>
+
+  <div class="abs" data-s="2" style="left:100px;top:540px;width:1400px">
+    <div class="flow">
+      <div class="card"><div class="label">Reviews · Kozyriev</div><div class="num"><span class="count" data-to="41">0</span> M</div><p class="small">dated user reviews, with the recommendation</p></div>
+      <div class="arrow"><svg width="40" height="40" viewBox="0 0 40 40"><path d="M20 6v28M6 20h28" stroke="var(--ink-2)" stroke-width="3"/></svg></div>
+      <div class="card"><div class="label">Store pages · FronkonGames</div><div class="num"><span class="count" data-to="77.5" data-dec="1" data-delay="200">0</span>%</div><p class="small">of games matched on <code>app_id</code> (0 before fixing a broken header)</p></div>
+      <div class="arrow"><svg width="60" height="30" viewBox="0 0 60 30"><path class="draw" pathLength="1" d="M2 15H54M44 5l10 10-10 10" stroke="var(--gold)" stroke-width="3" fill="none" style="--d:.6s"/></svg></div>
+      <div class="card glow"><div class="label">Our dataset</div><div class="num gold"><span class="count" data-to="10000" data-delay="500">0</span></div><p class="small">games released 2015–2021, <b>sampled by game</b> · <span class="count" data-to="6.8" data-dec="1" data-delay="500">0</span> M reviews kept</p></div>
+    </div>
+    <div class="fixes">
+      <div class="fix"><b>2 GB review file</b>read in chunks, each one filtered before being kept (the first version crashed)</div>
+      <div class="fix"><b>Sampled by game, not by review</b>sampling reviews would change the number of reviews, hence the target</div>
+      <div class="fix"><b>Pre-release reviews removed</b>6.45% of reviews (early access): everything counts from the release</div>
     </div>
   </div>
 </section>
 
-<!-- 10 · Lucas -->
-<section class="slide" data-speaker="Lucas GREZES">
-  <div class="kicker">Final evaluation · test set, used once</div>
-  <h1>On unseen 2021 games: <span class="todo">[headline after the run]</span></h1>
-  <div class="cols wide-left">
-    <div>
-      <table>
-        <tr><th>T</th><th>Gradient boosting<br>test [95% CI]</th><th>val</th><th>Baseline<br>test</th><th>Gain [95% CI]</th></tr>
-        <tr><td>0</td><td><span class="todo">…</span></td><td>0.483</td><td><span class="todo">…</span></td><td><span class="todo">…</span></td></tr>
-        <tr><td>7</td><td><span class="todo">…</span></td><td>0.875</td><td><span class="todo">…</span></td><td><span class="todo">…</span></td></tr>
-        <tr><td>30</td><td><span class="todo">…</span></td><td>0.917</td><td><span class="todo">…</span></td><td><span class="todo">…</span></td></tr>
-        <tr><td>90</td><td><span class="todo">…</span></td><td>0.946</td><td><span class="todo">…</span></td><td><span class="todo">…</span></td></tr>
-      </table>
-      <p class="small" style="margin-top:14px">Refit on train + validation with the same hyperparameters; random level on test: 0.149. At T = 7, threshold chosen on validation: precision <span class="todo">…</span>, recall <span class="todo">…</span>.</p>
-    </div>
-    <figure>
-      <img src="../report/figures/prauc_vs_T_test.png" alt="Test vs validation PR-AUC of the gradient boosting and the baseline">
-      <figcaption>Test PR-AUC (95% CI) vs validation (notebook 05, section 9).</figcaption>
-    </figure>
-  </div>
-</section>
+<!-- ============ 2 · Arthur · target, split, uncertainty ============ -->
+<section class="slide s2" data-speaker="Arthur DISERBEAU" data-steps="3">
+  <div class="kicker">Target · split · uncertainty</div>
+  <h1>Success = <span class="grad">popular and liked</span> in year one</h1>
 
-<!-- 11 · Yohan -->
-<section class="slide" data-speaker="Yohan ALLOUCHE">
-  <div class="kicker">Error analysis · gradient boosting, T = 30, validation</div>
-  <h1>Most errors sit right at the boundary of the target</h1>
-  <div class="tiles">
-    <div class="tile"><div class="num">208</div><div class="lab">successes found · 27 missed</div></div>
-    <div class="tile"><div class="num">86</div><div class="lab">false alarms out of 1,499 games</div></div>
-    <div class="tile"><div class="num">31.8%</div><div class="lab">errors for games with 33–65 reviews (0% with none)</div></div>
+  <div class="abs" data-s="0" style="left:100px;top:200px;width:700px">
+    <div class="gates">
+      <div class="gate card"><div class="num blue">Top 20%</div><p class="small">by number of reviews in year 1<br><b>≥ 66 reviews</b> (threshold from train only)</p></div>
+      <div class="and">AND</div>
+      <div class="gate card"><div class="num gold">≥ 80%</div><p class="small">of these reviews are positive<br>a game played but disliked is <b>not</b> a success</p></div>
+    </div>
   </div>
-  <div class="cols">
-    <ul class="small">
-      <li><b>False alarms:</b> 57 stay just under 66 reviews; 29 had enough reviews but opinion dropped (0.895 → 0.851 positive).</li>
-      <li><b>Missed successes start slowly:</b> median 17 reviews in month 1, against 115.5 for the successes found.</li>
+  <div class="abs" data-s="0" style="left:850px;top:200px;width:650px;--d:.35s">
+    <div class="label">Training games</div>
+    <div class="frow"><span class="fl">All games</span><div class="bar grey"><i style="--w:100%"></i></div><span class="fv"><span class="count" data-to="7007">0</span></span></div>
+    <div class="frow"><span class="fl">Top 20% by reviews</span><div class="bar"><i style="--w:20.1%;--d:.5s"></i></div><span class="fv"><span class="count" data-to="1407" data-delay="500">0</span></span></div>
+    <div class="frow"><span class="fl">… and ≥ 80% positive</span><div class="bar gold"><i style="--w:13.2%;--d:1s"></i></div><span class="fv gold"><span class="count" data-to="924" data-delay="1000">0</span> · 13.2%</span></div>
+    <p class="small muted">2,200 games without any review are kept, as failures.</p>
+  </div>
+
+  <div class="abs" data-s="1" style="left:100px;top:452px;width:1400px">
+    <p style="font:600 21px var(--head);color:var(--ink)">Split by release date: learn from the past, predict the future</p>
+  </div>
+  <div class="abs" data-s="1" style="left:0;top:612px;width:1600px;height:50px;--d:1s">
+    <div class="seg" style="left:120px;width:946px;border-color:var(--train)"><b>Train</b>70% · 7,007 games · <span class="gold">13.2%</span> successes</div>
+    <div class="seg" style="left:1072px;width:198px;border-color:var(--violet)"><b>Val</b>1,499 · <span class="gold">15.7%</span></div>
+    <div class="seg" style="left:1276px;width:204px;border-color:var(--teal)"><b>Test</b>1,494 · <span class="gold">14.9%</span></div>
+    <span class="dates" style="left:120px">Jan 2015</span><span class="dates" style="left:1072px">May 2020</span><span class="dates" style="left:1276px">Mar 2021</span><span class="dates" style="left:1480px">Dec 2021</span>
+  </div>
+
+  <div class="abs" data-s="2" style="left:100px;top:676px;width:760px">
+    <div class="label">Gradient boosting − baseline · T = 30 · paired bootstrap, 1,000 resamples</div>
+    <svg viewBox="0 0 760 120" style="width:760px;height:120px;overflow:visible">
+      <line class="grid" x1="40" x2="720" y1="80" y2="80"/>
+      <g class="fade"><text x="40" y="108" text-anchor="middle">−0.05</text><text x="176" y="108" text-anchor="middle">0</text><text x="312" y="108" text-anchor="middle">0.05</text>
+        <text x="448" y="108" text-anchor="middle">0.10</text><text x="584" y="108" text-anchor="middle">0.15</text><text x="720" y="108" text-anchor="middle">0.20</text></g>
+      <line x1="176" x2="176" y1="10" y2="86" stroke="var(--ink-2)" stroke-width="2" stroke-dasharray="5 5"/>
+      <text x="168" y="22" text-anchor="end" class="fade">no gain</text>
+      <path class="draw" pathLength="1" d="M383 50 H562" stroke="var(--gb)" stroke-width="10" stroke-linecap="round" fill="none" style="--d:.4s"/>
+      <g class="pop" style="--d:1.3s"><circle cx="467" cy="50" r="11" fill="#fff" stroke="var(--gb)" stroke-width="4"/></g>
+      <text x="467" y="24" text-anchor="middle" class="fade" style="--d:1.5s;fill:var(--ink);font-weight:600;font-size:18px">+0.107  [0.076, 0.142]</text>
+    </svg>
+  </div>
+  <div class="abs card" data-s="2" style="left:900px;top:676px;width:600px;--d:.3s;padding:16px 24px">
+    <ul class="clean small" style="margin:0">
+      <li>Only <b>235 successes</b> in validation: a 0.01 gap can be noise.</li>
+      <li>The interval excludes 0 → <b>significant gain</b>.</li>
+      <li>Top 5 within 0.007: <b>no ranking</b>; test used <b>once</b>.</li>
     </ul>
-    <ul class="small">
-      <li><b>Free games are the hardest:</b> 10.0% errors vs 6.2% (&lt; $10) and 8.1% (≥ $10), with a similar success rate.</li>
-      <li>Part of the error comes from the <b>hard threshold</b>, not from the model: 60 and 70 reviews are similar games.</li>
+  </div>
+</section>
+
+<!-- ============ 3 · Jason · features, leakage, importance ============ -->
+<section class="slide s3" data-speaker="Jason ZOH" data-steps="3">
+  <div class="kicker">Features · leakage · what matters</div>
+  <h1>Only what is known at T, <span class="grad">nothing from the future</span></h1>
+
+  <div class="abs card" data-s="0" style="left:100px;top:200px;width:680px;height:290px">
+    <div class="label">Known at release · T = 0</div>
+    <div class="chips">
+      <span class="chip" style="--d:.1s">price · free?</span><span class="chip" style="--d:.15s">platforms</span><span class="chip" style="--d:.2s"># languages</span>
+      <span class="chip" style="--d:.25s">month · weekday</span><span class="chip" style="--d:.3s">description length</span><span class="chip" style="--d:.35s">14 genres</span>
+      <span class="chip" style="--d:.4s">24 categories</span><span class="chip" style="--d:.45s">167 tags (≥ 1% of train)</span>
+    </div>
+    <div class="label">Known after T days</div>
+    <div class="chips" style="margin:0">
+      <span class="chip signal" style="--d:.7s"># reviews so far</span><span class="chip signal" style="--d:.8s">% positive so far (none → unknown, not 0)</span>
+    </div>
+  </div>
+
+  <div class="abs card" data-s="1" style="left:820px;top:200px;width:680px;height:290px">
+    <div class="label">Leakage audit · “when is this value measured?”</div>
+    <div class="chips" style="margin-bottom:6px">
+      <span class="chip leak" style="--d:.1s">rating</span><span class="chip leak" style="--d:.2s">current price</span><span class="chip leak" style="--d:.3s">discount</span>
+      <span class="chip leak" style="--d:.4s">DLC count</span><span class="chip leak" style="--d:.5s">release year</span>
+    </div>
+    <div class="leakrow"><span class="x">!</span><span><b>Hours played</b> are read at collection time: 13.6% of first-month reviews show more hours than days since release.</span></div>
+    <div class="leakrow"><span class="x">!</span><span><b>9 categories added later</b>: <i>Remote Play Together</i> (2019) on 10.5% of 2015 games. T = 0 score <b class="count red" data-from="0.435" data-to="0.411" data-dec="3" data-delay="1200">0.435</b>, the honest one.</span></div>
+  </div>
+
+  <div class="abs card" data-s="2" style="left:100px;top:520px;width:900px">
+    <div class="label">Permutation importance · T = 30 · drop of validation PR-AUC when a feature is shuffled</div>
+    <div class="irow"><span>Number of early reviews</span><div class="bar"><i style="--w:94.7%"></i></div><span class="v"><span class="count" data-to="0.71" data-dec="2">0</span></span></div>
+    <div class="irow"><span>Share of positive reviews</span><div class="bar gold"><i style="--w:36%;--d:.3s"></i></div><span class="v"><span class="count" data-to="0.27" data-dec="2" data-delay="300">0</span></span></div>
+    <div class="irow"><span>Every other feature</span><div class="bar grey"><i style="--w:1.3%;--d:.6s"></i></div><span class="v">&lt; 0.01</span></div>
+    <p class="small" style="margin-top:14px">After one month, <b>the first reviews carry almost all the information</b>.</p>
+  </div>
+  <div class="abs" data-s="2" style="left:1040px;top:520px;width:460px;--d:.4s">
+    <ul class="clean small">
+      <li><b>At release:</b> number of languages, Steam Cloud, price, a few niche tags → PR-AUC only ≈ 0.45–0.5.</li>
+      <li><b>L1 selection</b> keeps 33 of 236 features: baseline 0.810 → <b>0.852</b> (it overfitted).</li>
+      <li class="muted">Associations, not causes: a free game is tried by more people, it is not “better”.</li>
     </ul>
   </div>
 </section>
 
-<!-- 12 · Yohan -->
-<section class="slide" data-speaker="Yohan ALLOUCHE">
-  <div class="kicker">Conclusion</div>
-  <h1>One week of reviews is enough for a reliable prediction</h1>
-  <div class="cols">
-    <div class="card accent">
-      <h2>Answer to the research question</h2>
-      <ul class="small">
-        <li><b>How early?</b> At release: a ranking tool (PR-AUC ≈ 0.48). After <b>one week</b>: ≈ 0.88 on validation, <span class="todo">…</span> on test. One or three months add little.</li>
-        <li><b>Which features?</b> At release: languages, Steam Cloud / Workshop, price, niche tags. Then: number and tone of the first reviews.</li>
-      </ul>
-    </div>
-    <div class="card">
-      <h2>For a studio</h2>
-      <ul class="small">
-        <li><b>Day 0:</b> pick the games to watch closely.</li>
-        <li><b>Day 7:</b> decide where to invest (updates, marketing, DLC).</li>
-        <li>Set the threshold from the cost of a false alarm vs a missed success.</li>
-        <li>Be careful with free games and games near the threshold.</li>
-      </ul>
-    </div>
+<!-- ============ 4 · Lucas · protocol, models, test ============ -->
+<section class="slide s4" data-speaker="Lucas GREZES" data-steps="4">
+  <div class="kicker">Protocol · 13 models · final test</div>
+  <h1>Gradient boosting wins, then <span class="grad">one shot at the test set</span></h1>
+
+  <div class="abs proto" data-s="0" style="left:100px;top:190px;width:1400px">
+    <div class="card"><h3>Pipeline fitted on train only</h3><p>median imputation · scaling · one-hot month and weekday</p></div>
+    <div class="card"><h3>PR-AUC, not accuracy</h3><p>always “failure” = 84% accuracy and learns nothing · random = 0.157</p></div>
+    <div class="card"><h3>Tuned on a time-based fold</h3><p><code>PredefinedSplit</code> on validation, never random folds mixing past and future</p></div>
+  </div>
+
+  <div class="abs" data-s="1" style="left:90px;top:330px;width:820px">
+    <svg viewBox="0 0 820 480" style="width:820px;height:480px;overflow:visible">
+      <g class="fade">
+        <line x1="20" x2="48" y1="22" y2="22" stroke="var(--gb)" stroke-width="3"/><text x="56" y="27">Gradient boosting</text>
+        <line x1="210" x2="238" y1="22" y2="22" stroke="var(--base)" stroke-width="3"/><text x="246" y="27">Baseline (logistic regression)</text>
+        <line x1="480" x2="508" y1="22" y2="22" stroke="var(--mute)" stroke-width="2" stroke-dasharray="5 4"/><text x="516" y="27">Random</text>
+        <g id="testLegend"><path d="M626 14 L634 22 L626 30 L618 22 Z" fill="none" stroke="#fff" stroke-width="2"/><text x="642" y="27">test</text></g>
+      </g>
+      <g class="fade">
+        <line class="grid" x1="50" x2="780" y1="420" y2="420"/><text x="40" y="425" text-anchor="end">0</text>
+        <line class="grid" x1="50" x2="780" y1="330" y2="330"/><text x="40" y="335" text-anchor="end">0.25</text>
+        <line class="grid" x1="50" x2="780" y1="240" y2="240"/><text x="40" y="245" text-anchor="end">0.50</text>
+        <line class="grid" x1="50" x2="780" y1="150" y2="150"/><text x="40" y="155" text-anchor="end">0.75</text>
+        <line class="grid" x1="50" x2="780" y1="60" y2="60"/><text x="40" y="65" text-anchor="end">1</text>
+        <text x="90" y="452" text-anchor="middle">T = 0</text><text x="300" y="452" text-anchor="middle">7 days</text>
+        <text x="510" y="452" text-anchor="middle">30 days</text><text x="720" y="452" text-anchor="middle">90 days</text>
+        <text x="-6" y="240" text-anchor="middle" transform="rotate(-90 -6 240)">validation PR-AUC</text>
+      </g>
+      <line x1="50" x2="780" y1="363.5" y2="363.5" stroke="var(--mute)" stroke-width="2" stroke-dasharray="6 5" class="fade"/>
+      <path class="draw" pathLength="1" d="M90 273.5 L300 152.5 L510 128.4 L720 114" stroke="var(--base)" stroke-width="3.5" fill="none" stroke-linejoin="round" style="--d:.3s"/>
+      <path class="draw" pathLength="1" d="M90 246.1 L300 105 L510 89.9 L720 79.4" stroke="var(--gb)" stroke-width="3.5" fill="none" stroke-linejoin="round" style="--d:.9s"/>
+      <g fill="var(--base)">
+        <circle class="pop" cx="90" cy="273.5" r="7" style="--d:.4s"><title>Baseline, T = 0: 0.407</title></circle>
+        <circle class="pop" cx="300" cy="152.5" r="7" style="--d:.8s"><title>Baseline, T = 7: 0.743</title></circle>
+        <circle class="pop" cx="510" cy="128.4" r="7" style="--d:1.2s"><title>Baseline, T = 30: 0.810</title></circle>
+        <circle class="pop" cx="720" cy="114" r="7" style="--d:1.6s"><title>Baseline, T = 90: 0.850</title></circle>
+      </g>
+      <g fill="var(--gb)">
+        <circle class="pop" cx="90" cy="246.1" r="7" style="--d:1s"><title>Gradient boosting, T = 0: 0.483</title></circle>
+        <circle class="pop" cx="300" cy="105" r="7" style="--d:1.4s"><title>Gradient boosting, T = 7: 0.875</title></circle>
+        <circle class="pop" cx="510" cy="89.9" r="7" style="--d:1.8s"><title>Gradient boosting, T = 30: 0.917</title></circle>
+        <circle class="pop" cx="720" cy="79.4" r="7" style="--d:2.2s"><title>Gradient boosting, T = 90: 0.946</title></circle>
+      </g>
+      <g class="fade" style="--d:2s;font-weight:600">
+        <text x="90" y="232" text-anchor="middle" style="fill:var(--ink)">0.483</text><text x="300" y="91" text-anchor="middle" style="fill:var(--ink)">0.875</text>
+        <text x="510" y="76" text-anchor="middle" style="fill:var(--ink)">0.917</text><text x="720" y="65" text-anchor="middle" style="fill:var(--ink)">0.946</text>
+        <text x="90" y="300" text-anchor="middle">0.407</text><text x="300" y="179" text-anchor="middle">0.743</text>
+        <text x="510" y="155" text-anchor="middle">0.810</text><text x="720" y="141" text-anchor="middle">0.850</text>
+        <text x="776" y="356" text-anchor="end" style="font-weight:400">random 0.157</text>
+      </g>
+      <g id="testPts" data-s="3"></g>
+    </svg>
+  </div>
+
+  <div class="abs" data-s="2" style="left:960px;top:322px;width:540px">
+    <div class="label">Validation PR-AUC at T = 30 · fit time</div>
+    <table class="lb">
+      <tr class="me"><td><span class="dot" style="background:var(--gb)"></span>Gradient boosting</td><td><div class="bar"><i style="--w:91.7%"></i></div></td><td class="v">0.917</td><td class="t">8 s</td></tr>
+      <tr><td>Bagging of trees</td><td><div class="bar grey"><i style="--w:91.6%;--d:.08s"></i></div></td><td class="v">0.916</td><td class="t">1 s</td></tr>
+      <tr><td>Stacking (LR + RF + GB)</td><td><div class="bar grey"><i style="--w:91.5%;--d:.16s"></i></div></td><td class="v">0.915</td><td class="t">49 s</td></tr>
+      <tr><td>Random forest</td><td><div class="bar grey"><i style="--w:91%;--d:.24s"></i></div></td><td class="v">0.910</td><td class="t">10 s</td></tr>
+      <tr><td>Decision tree</td><td><div class="bar grey"><i style="--w:90.1%;--d:.32s"></i></div></td><td class="v">0.901</td><td class="t">0.2 s</td></tr>
+      <tr><td>MLP</td><td><div class="bar grey"><i style="--w:89.5%;--d:.4s"></i></div></td><td class="v">0.895</td><td class="t">4 s</td></tr>
+      <tr><td>Logistic regression, tuned</td><td><div class="bar grey"><i style="--w:86.2%;--d:.48s"></i></div></td><td class="v">0.862</td><td class="t">1 s</td></tr>
+      <tr class="me"><td><span class="dot" style="background:var(--base)"></span>Baseline</td><td><div class="bar orange"><i style="--w:81%;--d:.56s"></i></div></td><td class="v">0.810</td><td class="t">0.3 s</td></tr>
+    </table>
+    <p class="small" style="margin-top:8px">Best or tied at T = 7, 30, 90 · 6× faster than stacking</p>
+  </div>
+
+  <div class="abs card glow" data-s="3" style="left:960px;top:618px;width:540px;padding:14px 22px">
+    <div class="label" style="margin-bottom:6px">Test set · 1,494 games of 2021 · opened once</div>
+    <table class="tt">
+      <tr><th>T</th><th>Gradient boosting</th><th>val</th><th>Baseline</th><th>Gain [95% CI]</th></tr>
+      <tr><td>0</td><td class="gbv" data-test="gb.0">…</td><td>0.483</td><td data-test="base.0">…</td><td data-test="gain.0">…</td></tr>
+      <tr><td>7</td><td class="gbv" data-test="gb.1">…</td><td>0.875</td><td data-test="base.1">…</td><td data-test="gain.1">…</td></tr>
+      <tr><td>30</td><td class="gbv" data-test="gb.2">…</td><td>0.917</td><td data-test="base.2">…</td><td data-test="gain.2">…</td></tr>
+      <tr><td>90</td><td class="gbv" data-test="gb.3">…</td><td>0.946</td><td data-test="base.3">…</td><td data-test="gain.3">…</td></tr>
+    </table>
   </div>
 </section>
 
-<!-- 13 · Yohan -->
-<section class="slide" data-speaker="Yohan ALLOUCHE">
-  <div class="kicker">Limitations and use of AI</div>
-  <h1>What to keep in mind</h1>
-  <div class="cols">
-    <div>
-      <h2>Limitations</h2>
-      <ul class="small">
-        <li>Reviews are a proxy of sales; the target uses hard thresholds.</li>
-        <li>The first reviews also count in the target (not leakage, but part of the gain).</li>
-        <li>Test = 9 months of 2021 only; the success rate moves over time.</li>
-        <li>22% of games without store data; 10,000 of 35,588 games.</li>
-      </ul>
-    </div>
-    <div>
-      <h2>Use of AI</h2>
-      <ul class="small">
-        <li>An AI assistant wrote and reviewed code; <b>every answer was checked</b>.</li>
-        <li><b>10 errors</b> documented in <code>AI_AUDIT.md</code>: memory crash, 3 leaks, same-day split, bagging crash, test protocol…</li>
-        <li>11 key prompts in <code>PROMPT_LOG.md</code> (bare vs constrained).</li>
-      </ul>
-      <p style="font-size:30px;color:var(--ink);font-weight:700;margin-top:26px">Thank you · Questions?</p>
-    </div>
+<!-- ============ 5 · Yohan · error analysis ============ -->
+<section class="slide s5" data-speaker="Yohan ALLOUCHE" data-steps="3">
+  <div class="kicker">Error analysis · gradient boosting · T = 30 · validation</div>
+  <h1>Most errors sit <span class="grad">right at the edge</span> of the definition</h1>
+
+  <div class="abs" data-s="0" style="left:900px;top:222px;width:600px">
+    <p style="font-size:20px">Each dot is <b>one of the 1,499 validation games</b>.</p>
+    <p style="margin-top:6px"><span class="dot" style="background:var(--gold)"></span><b class="gold">235</b> are real successes.</p>
+  </div>
+  <div class="abs" data-s="1" style="left:900px;top:310px;width:600px">
+    <div class="stat"><span class="dot" style="background:var(--gold)"></span><span class="num gold"><span class="count" data-to="208">0</span></span><span>successes found</span></div>
+    <div class="stat"><span class="ring"></span><span class="num red"><span class="count" data-to="27" data-delay="200">0</span></span><span>successes missed</span></div>
+    <div class="stat"><span class="dot" style="background:var(--gb)"></span><span class="num blue"><span class="count" data-to="86" data-delay="400">0</span></span><span>false alarms</span></div>
+    <p class="small" style="margin-top:6px">→ 70.7% of the alarms are right · 88.5% of the successes are found</p>
+  </div>
+  <div class="abs card" data-s="2" style="left:900px;top:548px;width:600px;padding:14px 22px">
+    <ul class="clean small" style="margin:0">
+      <li><b>0%</b> errors without reviews, <b>31.8%</b> for games with 33–65 reviews, just under the 66 threshold.</li>
+      <li>False alarms: 57 stay just under 66; 29 saw their opinion drop (89.5% → 85.1%).</li>
+      <li>Missed successes start slowly: 17 reviews in month 1 vs 115.5.</li>
+      <li>Free games are the hardest: 10.0% errors vs 6.2–8.1%.</li>
+    </ul>
   </div>
 </section>
 
-</div>
-</div>
-<div class="progress" id="progress"></div>
-<div class="hint">← → to move · F full screen · P print</div>
+<!-- ============ 6 · Yohan · conclusion ============ -->
+<section class="slide s6" data-speaker="Yohan ALLOUCHE" data-steps="3">
+  <div class="main6">
+    <div class="kicker">Conclusion</div>
+    <h1><span class="grad">One week of reviews</span> is enough to call it</h1>
+
+    <div class="abs" data-s="0" style="left:100px;top:215px;width:1400px">
+      <div class="track">
+        <div class="node card"><div class="t">At release</div><div class="num"><span class="count" data-to="0.48" data-dec="2">0</span></div><p class="cap">a ranking tool</p><p class="small muted">test <span data-test="gb.0">…</span></p></div>
+        <div class="node card win"><span class="badge">enough</span><div class="t">T = 7 days</div><div class="num gold"><span class="count" data-to="0.88" data-dec="2" data-delay="250">0</span></div><p class="cap">reliable prediction</p><p class="small muted">test <span data-test="gb.1">…</span></p></div>
+        <div class="node card"><div class="t">T = 30 days</div><div class="num"><span class="count" data-to="0.92" data-dec="2" data-delay="500">0</span></div><p class="cap">small gain</p><p class="small muted">test <span data-test="gb.2">…</span></p></div>
+        <div class="node card"><div class="t">T = 90 days</div><div class="num"><span class="count" data-to="0.95" data-dec="2" data-delay="750">0</span></div><p class="cap">small gain</p><p class="small muted">test <span data-test="gb.3">…</span></p></div>
+      </div>
+      <p style="margin-top:22px;text-align:center">Validation PR-AUC of gradient boosting (random = 0.157). What matters: at release, the <b>reach</b> of the game (languages, Steam Cloud, Workshop), its <b>price</b> and niche tags; then <b>the number and tone of the first reviews</b>.</p>
+    </div>
+
+    <div class="abs trio" data-s="1" style="left:100px;top:545px;width:1400px">
+      <div class="card"><h3 class="gold">For a studio</h3><ul class="clean small"><li><b>Day 0:</b> choose the games to watch</li><li><b>Day 7:</b> decide where to invest</li><li>Threshold set by the cost of a false alarm vs a missed hit</li></ul></div>
+      <div class="card"><h3>Limitations</h3><ul class="clean small"><li>Reviews are a proxy of sales</li><li>Hard thresholds (66 reviews, 80%)</li><li>Test covers 2021 only</li></ul></div>
+      <div class="card"><h3>Use of AI</h3><ul class="clean small"><li>Every answer checked by us</li><li><b>10 errors</b> documented in the AI audit</li><li>11 key prompts logged</li></ul></div>
+    </div>
+  </div>
+
+  <div class="abs thanks" data-s="2" style="--d:.5s">
+    <div class="big grad">Thank you</div>
+    <p>Questions?</p>
+    <div class="names" style="margin-top:36px"><span>Yohan ALLOUCHE</span><span>Arthur DISERBEAU</span><span>Jason ZOH</span><span>Lucas GREZES</span></div>
+  </div>
+</section>
+
+<div id="footer"><span class="who"><i id="ini"></i><span id="spk"></span></span><span class="dots" id="dots"></span><span id="page"></span></div>
+<div id="hint">→ or click to advance · ← back · F full screen</div>
+</div></div>
 
 <script>
-  const slides = [...document.querySelectorAll(".slide")];
-  const deck = document.getElementById("deck");
-  let current = 0;
+// ===== Test results: fill after running notebook 05, section 9 (null = not run yet) =====
+const TEST = {
+  gb:   [0.448, 0.865, 0.917, 0.942],         // test PR-AUC of gradient boosting at T = 0, 7, 30, 90
+  base: [0.401, 0.708, 0.781, 0.825],         // test PR-AUC of the baseline
+  gain: [[0.047, 0.002, 0.091], [0.154, 0.103, 0.210], [0.132, 0.083, 0.189], [0.114, 0.068, 0.169]],   // [gain, low, high] of the paired bootstrap
+};
 
-  // footer: speaker + slide number
-  slides.forEach((s, i) => {
-    const f = document.createElement("div");
-    f.className = "footer";
-    f.innerHTML = `<span class="speaker">${s.dataset.speaker}</span><span>${i + 1} / ${slides.length}</span>`;
-    s.appendChild(f);
+const W = 1600, H = 900, N = 1499, STILL = location.search.includes("still");
+if (STILL) document.documentElement.classList.add("still");
+const stage = document.getElementById("stage"), cv = document.getElementById("sky"), ctx = cv.getContext("2d");
+const slides = [...document.querySelectorAll(".slide")];
+let si = 0, st = 0;
+
+// ---------- seeded random ----------
+let seed = 42;
+const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const range = n => [...Array(n).keys()];
+
+// ---------- particles: one per validation game ----------
+// indices 0-207 successes found, 208-234 missed, 235-320 false alarms, 321-1498 correct failures (GB, T = 30)
+const COL = { gold: [255, 200, 87], slate: [140, 152, 182], dim: [72, 82, 108], blue: [79, 157, 255], red: [255, 93, 115],
+              train: [110, 140, 215], val: [169, 139, 255], test: [80, 205, 190] };
+const P = range(N).map(i => ({ i, x: W / 2, y: H / 2, hx: rnd() * W, hy: rnd() * H, ph: rnd() * 6.28, sp: .5 + rnd(),
+  r: 0, tr: 1, c: [255, 255, 255, 0], tc: [255, 255, 255, 0], ring: 0, tring: 0, sky: true, tx: 0, ty: 0, t0: 0 }));
+
+// time-ordered band of the split: the 1,499 dots stand for the 10,000 games (70 / 15 / 15), successes at the rate of each split
+const bandSlot = shuffle(range(N)), bandGold = new Set();
+[[0, 1049, 138], [1049, 1274, 35], [1274, N, 34]].forEach(([a, b, k]) => shuffle(range(b - a).map(j => j + a)).slice(0, k).forEach(j => bandGold.add(j)));
+const splitOf = j => j < 1049 ? COL.train : j < 1274 ? COL.val : COL.test;
+const wafflePerm = shuffle(range(N));
+const cell = s => [98 + (s % 46) * 16, 238 + Math.floor(s / 46) * 16];
+
+let mode = "", dim = -1;
+function setMode(m, d) {
+  if (m === mode && d === dim) return;
+  const now = performance.now(), changed = m !== mode;
+  mode = m; dim = d;
+  for (const p of P) {
+    const gold = p.i < 235;
+    p.sky = m === "sky"; p.tring = 0;
+    if (m === "sky") {
+      p.tr = gold ? 2.4 : 1 + (p.i % 3) * .4;
+      p.tc = [...(gold ? COL.gold : COL.slate), (gold ? .95 : .5) * d];
+      if (changed) p.t0 = now + rnd() * 500;
+    } else if (m === "band") {
+      const s = bandSlot[p.i];
+      p.tx = 120 + (Math.floor(s / 8) + .5) * (1360 / 188); p.ty = 528 + (s % 8) * 10;
+      p.tr = 2.7; p.tc = [...(bandGold.has(s) ? COL.gold : splitOf(s)), bandGold.has(s) ? 1 : .75];
+      if (changed) p.t0 = now + s / N * 900 + rnd() * 150;
+    } else {
+      const s = m === "waffle0" ? wafflePerm[p.i] : p.i;
+      [p.tx, p.ty] = cell(s); p.tr = 5.4;
+      if (m === "waffle0") p.tc = gold ? [...COL.gold, 1] : [...COL.slate, .55];
+      else if (p.i < 208) p.tc = [...COL.gold, 1];
+      else if (p.i < 235) { p.tc = [...COL.red, 1]; p.tring = 1; }
+      else if (p.i < 321) p.tc = [...COL.blue, 1];
+      else p.tc = [...COL.dim, .7];
+      if (changed) p.t0 = now + (m === "waffle0" ? s / N * 700 : rnd() * 600);
+    }
+  }
+}
+function burst() { for (const p of P) { p.x = W / 2 + (rnd() - .5) * 30; p.y = H / 2 + (rnd() - .5) * 30; } }
+
+function frame(t) {
+  ctx.clearRect(0, 0, W, H);
+  for (const p of P) {
+    if (t >= p.t0 || STILL) {
+      const k = STILL ? 1 : .065;
+      let tx = p.tx, ty = p.ty;
+      if (p.sky) { tx = p.hx + Math.sin(t * .00025 * p.sp + p.ph) * 22; ty = p.hy + Math.cos(t * .0002 * p.sp + p.ph) * 16; }
+      p.x += (tx - p.x) * k; p.y += (ty - p.y) * k; p.r += (p.tr - p.r) * Math.min(1, k * 1.3); p.ring += (p.tring - p.ring) * Math.min(1, k * 1.5);
+      for (let j = 0; j < 4; j++) p.c[j] += (p.tc[j] - p.c[j]) * Math.min(1, k * 1.1);
+    }
+    let a = p.c[3];
+    if (p.sky && p.i < 235) a *= .7 + .3 * Math.sin(t * .003 * p.sp + p.ph);
+    if (a < .01 || p.r < .1) continue;
+    const rgb = `${p.c[0] | 0},${p.c[1] | 0},${p.c[2] | 0}`;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.ring > .5 ? p.r - 1 : p.r, 0, 6.283);
+    if (p.ring > .5) { ctx.strokeStyle = `rgba(${rgb},${a})`; ctx.lineWidth = 2; ctx.stroke(); }
+    else { ctx.fillStyle = `rgba(${rgb},${a})`; ctx.fill(); }
+    if (p.sky && p.i < 235 && dim > .5) { ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 4, 0, 6.283); ctx.fillStyle = `rgba(${rgb},${a * .1})`; ctx.fill(); }
+  }
+  requestAnimationFrame(frame);
+}
+
+// what the particles do on each slide and step
+const SCENES = [
+  s => ["sky", [1, .45, .28][s]],
+  s => s ? ["band", 1] : ["sky", .2],
+  s => ["sky", .16],
+  s => ["sky", .16],
+  s => [s ? "waffle1" : "waffle0", 1],
+  s => ["sky", s === 2 ? 1 : .18],
+];
+
+// ---------- counters ----------
+const fmt = (el, v) => v.toLocaleString("en-US", { minimumFractionDigits: +(el.dataset.dec || 0), maximumFractionDigits: +(el.dataset.dec || 0) });
+function countUp(el) {
+  const from = +(el.dataset.from || 0), to = +el.dataset.to, t0 = performance.now() + 250 + +(el.dataset.delay || 0);
+  if (STILL) return void (el.textContent = fmt(el, to));
+  const tick = t => { if (!el._on) return;
+    const k = Math.min(1, Math.max(0, (t - t0) / 1500)), e = 1 - Math.pow(1 - k, 3);
+    el.textContent = fmt(el, from + (to - from) * e); if (k < 1) requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+}
+
+// ---------- test numbers ----------
+function fillTest() {
+  const f = v => v == null ? "…" : v.toFixed(3);
+  document.querySelectorAll("[data-test]").forEach(el => {
+    const [key, k] = el.dataset.test.split("."), v = TEST[key][+k];
+    el.textContent = key === "gain" ? (v == null ? "…" : `${v[0] >= 0 ? "+" : ""}${f(v[0])} [${f(v[1])}, ${f(v[2])}]`) : f(v);
+    el.classList.toggle("pending", v == null);
   });
+  const xs = [90, 300, 510, 720], diamond = (k, v, color) => v == null ? "" :
+    `<path d="M${xs[k]} ${412 - v * 360} l8 8 -8 8 -8 -8z" fill="#06080f" stroke="${color}" stroke-width="2.5"><title>test, T = ${[0, 7, 30, 90][k]}: ${v.toFixed(3)}</title></path>`;
+  document.getElementById("testPts").innerHTML = range(4).map(k => diamond(k, TEST.gb[k], "#fff") + diamond(k, TEST.base[k], "var(--base)")).join("");
+  document.getElementById("testLegend").style.display = TEST.gb[0] == null ? "none" : "";
+}
 
-  // hide a figure whose file does not exist yet (e.g. the test figure before the run)
-  document.querySelectorAll("figure img").forEach(img => {
-    img.addEventListener("error", () => {
-      img.replaceWith(Object.assign(document.createElement("div"), {
-        className: "card muted small", textContent: "Figure not generated yet: " + img.getAttribute("src")
-      }));
+// ---------- navigation ----------
+const steps = i => +slides[i].dataset.steps;
+function go(i, s) {
+  i = Math.max(0, Math.min(slides.length - 1, i)); s = Math.max(0, Math.min(steps(i) - 1, s));
+  const wasEnd = si === 5 && st === 2;
+  si = i; st = s;
+  slides.forEach((el, k) => {
+    el.classList.toggle("active", k === i); el.classList.toggle("past", k < i);
+    if (k === i) {
+      for (let a = 1; a < 4; a++) el.classList.toggle("at-" + a, s >= a);
+      el.querySelectorAll("[data-s]").forEach(e => e.classList.toggle("shown", +e.dataset.s <= s));
+    } else setTimeout(() => { if (si !== k) { el.querySelectorAll(".shown").forEach(e => e.classList.remove("shown"));
+      for (let a = 1; a < 4; a++) el.classList.remove("at-" + a); } }, 900);
+    el.querySelectorAll(".count").forEach(c => {
+      const on = k === i && +(c.closest("[data-s]")?.dataset.s || 0) <= s;
+      if (on && !c._on) { c._on = true; countUp(c); }
+      else if (!on) { c._on = false; c.textContent = fmt(c, +(c.dataset.from || 0)); }
     });
   });
+  if (i === 5 && s === 2 && !wasEnd) { mode = ""; burst(); }
+  setMode(...SCENES[i](s));
+  const name = slides[i].dataset.speaker;
+  document.getElementById("spk").textContent = name;
+  document.getElementById("ini").textContent = name.split(" ").map(w => w[0]).join("");
+  document.getElementById("page").textContent = `${i + 1} / ${slides.length}`;
+  document.getElementById("dots").innerHTML = range(steps(i)).map(k => `<b class="${k === s ? "on" : ""}"></b>`).join("");
+  const done = slides.slice(0, i).reduce((a, _, k) => a + steps(k), 0) + s + 1, total = slides.reduce((a, _, k) => a + steps(k), 0);
+  document.getElementById("progress").style.width = `${done / total * 100}%`;
+  history.replaceState(null, "", `#${i + 1}.${s + 1}`);
+}
+const hideHint = () => document.getElementById("hint").style.opacity = 0;
+const next = () => { hideHint(); st < steps(si) - 1 ? go(si, st + 1) : go(si + 1, 0); };
+const back = () => { hideHint(); st > 0 ? go(si, st - 1) : si > 0 && go(si - 1, steps(si - 1) - 1); };
 
-  function fit() {
-    const scale = Math.min(window.innerWidth / 1320, window.innerHeight / 760);
-    deck.style.transform = `scale(${scale})`;
-  }
+document.addEventListener("keydown", e => {
+  if (["ArrowRight", "PageDown", " ", "Enter"].includes(e.key)) next();
+  else if (["ArrowLeft", "PageUp", "Backspace"].includes(e.key)) back();
+  else if (e.key === "ArrowDown") go(si + 1, 0);
+  else if (e.key === "ArrowUp") go(si - 1, 0);
+  else if (e.key === "Home") go(0, 0);
+  else if (e.key === "End") go(slides.length - 1, 0);
+  else if (e.key.toLowerCase() === "f") document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  else return;
+  e.preventDefault();
+});
+document.addEventListener("click", e => e.clientX > innerWidth / 3 ? next() : back());
 
-  function show(i) {
-    current = Math.max(0, Math.min(slides.length - 1, i));
-    slides.forEach((s, k) => s.classList.toggle("active", k === current));
-    document.getElementById("progress").style.width = `${(current + 1) / slides.length * 100}%`;
-    history.replaceState(null, "", `#${current + 1}`);
-  }
-
-  document.addEventListener("keydown", e => {
-    if (["ArrowRight", "PageDown", " ", "Enter"].includes(e.key)) show(current + 1);
-    else if (["ArrowLeft", "PageUp", "Backspace"].includes(e.key)) show(current - 1);
-    else if (e.key === "Home") show(0);
-    else if (e.key === "End") show(slides.length - 1);
-    else if (e.key.toLowerCase() === "f") document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
-    else if (e.key.toLowerCase() === "p") window.print();
-  });
-  document.addEventListener("click", e => { if (!e.target.closest("a")) show(current + (e.clientX > innerWidth / 3 ? 1 : -1)); });
-
-  window.addEventListener("resize", fit);
-  fit();
-  show((parseInt(location.hash.slice(1), 10) || 1) - 1);
+function fit() {
+  const scale = Math.min(innerWidth / W, innerHeight / H), dpr = devicePixelRatio || 1;
+  stage.style.transform = `scale(${scale})`;
+  cv.width = W * scale * dpr; cv.height = H * scale * dpr; ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
+}
+addEventListener("resize", fit);
+fit(); fillTest();
+const [hs, hst] = location.hash.slice(1).split(".").map(Number);
+go((hs || 1) - 1, (hst || 1) - 1);
+requestAnimationFrame(frame);
 </script>
 </body>
 </html>

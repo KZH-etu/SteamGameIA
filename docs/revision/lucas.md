@@ -74,7 +74,19 @@ Train copies of a model on random subsets of the games (`max_samples` 0.3/0.5, `
 ## 4. Figures, hours leak, test (sections 7–9)
 - `prauc_vs_T_models.png` (all models with CI), `confusion_T30.png`, comparison table with fit/predict times and interpretability, `val_proba.parquet` (validation probabilities, used by notebook 07).
 - **Hours leak measured** (Flaw 2): adding `hours_mean`/`hours_median` back to the baseline at T = 30: 0.810 → 0.809, difference −0.001 [−0.005, +0.003].
-- **Test**: `RUN_TEST = False`. In week 4, once: refit the chosen model on train + validation, evaluate on test with a bootstrap CI; the F1 threshold is chosen on validation.
+- **Test** (section 9, run once in week 4): for each T, the gradient boosting and the baseline are refit with the same hyperparameters on train + validation and evaluated on the 1,494 test games (14.9% successes); the F1 threshold is chosen on validation.
+
+### Test results (to know)
+| T | GB test [95% CI] | GB val | Baseline test | Gain [95% CI] |
+|---|---|---|---|---|
+| 0 | 0.448 [0.381, 0.515] | 0.483 | 0.401 | +0.047 [0.002, 0.091] |
+| 7 | 0.865 [0.826, 0.899] | 0.875 | 0.708 | +0.154 [0.103, 0.210] |
+| 30 | 0.917 [0.889, 0.940] | 0.917 | 0.781 | +0.132 [0.083, 0.189] |
+| 90 | 0.942 [0.921, 0.961] | 0.946 | 0.825 | +0.114 [0.068, 0.169] |
+
+- Test ≈ validation from T = 7 on (gap ≤ 0.01); the largest drop is at T = 0 (−0.035), still inside the validation CI.
+- The gain is significant at every T, only just at T = 0 (lower bound 0.002).
+- At T = 7: precision 0.724, recall 0.829 → 72% of the flagged games succeed, 83% of the successes are found. At T = 0: precision 0.450, recall 0.491.
 
 ### Comparison at T = 30 (to know)
 | Model | PR-AUC | Fit (s) | Interpretability |
@@ -93,3 +105,5 @@ Train copies of a model on random subsets of the games (`max_samples` 0.3/0.5, `
 - *Why stacking with `shuffle=False`?* Shuffled folds would let the meta-model learn from predictions of models trained on future games.
 - *Why does bagging help trees but not the logistic regression?* Bagging reduces variance; the logistic regression has little variance, a deep tree a lot.
 - *Final model?* Gradient boosting: best or tied, 6× faster than stacking, simpler to explain and maintain.
+- *Why is the test score not lower than validation?* A small drop was expected (the model was chosen among 13 on validation); it shows only at T = 0. The test games (2021) are also close in time to the validation games, so the distribution barely changes.
+- *Why refit on train + validation before the test?* More data (8,506 games) with the hyperparameters already fixed: nothing is chosen on the test set.

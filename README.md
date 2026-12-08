@@ -27,7 +27,7 @@ Put the source files in `data/raw/` (not versioned):
 | `notebooks/06_feature_selection.ipynb` | Week 3 – feature selection (filter, embedded, wrapper) and permutation importance |
 | `notebooks/07_error_analysis.ipynb` | Week 3 – error analysis of the best model |
 | `report/` | Week 2 and week 3 reports (`week3_report.pdf`, built from `week3_report.html`), final report (LaTeX, week 4), result tables (`results_*.csv`) |
-| `presentation/slides.html` | Week 4 – slides of the oral (open in a browser; arrow keys to move, `P` to print to PDF) |
+| `presentation/slides.html` | Week 4 – animated slides of the oral, 6 slides (open in a browser; → or click to advance, `F` full screen, `?still` in the URL for a version without animation) |
 | `ai_governance/` | CONTRIBUTIONS, PROMPT_LOG, AI_AUDIT |
 | `docs/revision/` | Revision notes: `00_common.md` for everyone, then one file per member |
 

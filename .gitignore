@@ -23,3 +23,6 @@ Thumbs.db
 
 # Speaker notes for the oral: kept local, never pushed
 oral/
+
+# Submission archive (built by make_zip.py)
+Group_*_DS_Project.zip

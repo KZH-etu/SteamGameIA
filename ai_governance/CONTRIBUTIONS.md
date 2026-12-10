@@ -52,7 +52,7 @@ Each owner checks the code of their section and writes its "Reading (…, after 
 
 | Member | PROMPT_LOG | AI_AUDIT |
 |---|---|---|
-| Yohan ALLOUCHE | Entries 1, 2, 9 | Flaws 1, 8 (gradient boosting grid) |
-| Arthur DISERBEAU | Entries 5, 7 (decision tree) | Flaw 6 |
-| Jason ZOH | Entries 3, 8, 11 | Flaws 2, 3, 5, 8 (MLP grid), 10 |
-| Lucas GREZES | Entries 4, 6, 7 (SVM, bagging), 10 | Flaws 4, 7, 9, 10 |
+| Yohan ALLOUCHE | Entry 1 | Flaws 1, 8 (gradient boosting grid) |
+| Arthur DISERBEAU | Entry 3 | Flaw 6 |
+| Jason ZOH | Entries 2, 5 | Flaws 2, 3, 5, 8 (MLP grid), 10 |
+| Lucas GREZES | Entries 4, 6 | Flaws 4, 7, 9, 10 |
